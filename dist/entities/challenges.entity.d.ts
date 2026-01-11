@@ -1,0 +1,34 @@
+import { PathSection } from './path-sections.entity';
+import { Lesson } from './lesson.entity';
+import { Badge } from './badges.entity';
+import { UserChallenge } from './user-challenges.entity';
+import { ExerciseComment } from './exercise-comments.entity';
+export declare class Challenge {
+    challenge_id: number;
+    challenge_name: string;
+    description: string;
+    challenge_type: 'daily' | 'section' | 'milestone' | 'special';
+    difficulty: 'easy' | 'medium' | 'hard';
+    tags: any;
+    section_id: number;
+    lesson_id: number;
+    requirement_type: 'complete_exercises' | 'complete_quiz' | 'earn_xp' | 'streak_days' | 'submit_count' | 'pass_assessment';
+    requirement_value: number;
+    requirement_details: any;
+    estimated_minutes: number;
+    xp_reward: number;
+    hint_points_reward: number;
+    badge_id: number;
+    is_repeatable: boolean;
+    display_order: number;
+    valid_from: Date;
+    valid_to: Date;
+    is_active: boolean;
+    created_at: Date;
+    Relations: any;
+    section: PathSection;
+    lesson: Lesson;
+    badge: Badge;
+    user_challenges: UserChallenge[];
+    comments: ExerciseComment[];
+}

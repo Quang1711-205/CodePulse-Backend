@@ -1,0 +1,32 @@
+import { Lesson } from './lesson.entity';
+import { Exercise } from './exercise.entity';
+import { PathSection } from './path-sections.entity';
+export declare class ChatbotKnowledgeBase {
+    kb_id: number;
+    question_keywords: string;
+    question_pattern: string;
+    answer_content: string;
+    category: string;
+    programming_language: string;
+    confidence_score: number;
+    usage_count: number;
+    success_rate: number;
+    feedback_positive: number;
+    feedback_negative: number;
+    is_active: boolean;
+    created_at: Date;
+    updated_at: Date;
+    related_lesson_id: number;
+    related_exercise_id: number;
+    tags: any;
+    embedding_json: any;
+    source_type: string;
+    source_id: number;
+    last_synced_at: Date;
+    sub_category: string;
+    difficulty_level: 'beginner' | 'intermediate' | 'advanced';
+    related_section_id: number;
+    related_lesson: Lesson;
+    related_exercise: Exercise;
+    related_section: PathSection;
+}
