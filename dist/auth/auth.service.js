@@ -69,6 +69,7 @@ let AuthService = class AuthService {
                 user: {
                     id: user.user_id,
                     username: user.username,
+                    role: user.role,
                     email: user.email,
                     fullName: user.full_name,
                     totalXp: user.total_xp,
@@ -100,6 +101,7 @@ let AuthService = class AuthService {
         const token = this.jwtService.sign({
             userId: user.user_id,
             username: user.username,
+            role: user.role
         });
         return {
             success: true,
@@ -111,6 +113,7 @@ let AuthService = class AuthService {
                     username: user.username,
                     email: user.email,
                     fullName: user.full_name,
+                    role: user.role,
                     avatarUrl: user.avatar_url,
                     totalXp: user.total_xp,
                     hintPoints: user.hint_points,

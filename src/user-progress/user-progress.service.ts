@@ -91,6 +91,7 @@ export class UserProgressService {
           path_id: path.path_id,
           path_name: path.path_name,
           description: path.description,
+          imageUrl: path.image_url,
           difficulty_level: path.difficulty_level,
           estimated_hours: path.estimated_hours,
           total_sections: totalSections,

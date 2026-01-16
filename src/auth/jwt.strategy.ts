@@ -27,9 +27,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('User not found or inactive');
     }
 
+    // ✅ Return đầy đủ thông tin user
     return {
-      userId: payload.userId,
-      username: payload.username,
+      id: user.user_id,
+      userId: user.user_id,      // backward compatibility
+      username: user.username,
+      email: user.email,
+      role: user.role,            // ← QUAN TRỌNG: AdminGuard cần field này
+      fullName: user.full_name,
+      avatarUrl: user.avatar_url,
     };
   }
 }

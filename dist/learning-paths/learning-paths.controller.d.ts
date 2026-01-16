@@ -8,6 +8,7 @@ export declare class LearningPathsController {
             pathId: number;
             pathName: string;
             description: string;
+            imageUrl: string;
             difficultyLevel: "beginner" | "intermediate" | "advanced";
             estimatedHours: number;
             totalSections: number;
@@ -23,6 +24,7 @@ export declare class LearningPathsController {
             pathId: number;
             pathName: string;
             description: string;
+            imageUrl: string;
             difficultyLevel: "beginner" | "intermediate" | "advanced";
             estimatedHours: number;
             totalSections: number;

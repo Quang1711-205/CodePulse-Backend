@@ -63,6 +63,15 @@ export class User {
   @Column({ type: 'boolean', default: true })
   is_active: boolean;
 
+  @Column({ default: 'user' })
+  role: string;
+
+  @Column({ type: 'int', default: 1 })
+  level: number;
+
+  @Column({ type: 'int', default: 0 })
+  current_streak: number;
+
   // Relations
   @OneToMany(() => Exercise, exercise => exercise.user)
   exercises: Exercise[];

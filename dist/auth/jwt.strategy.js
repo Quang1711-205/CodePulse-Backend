@@ -36,8 +36,13 @@ let JwtStrategy = class JwtStrategy extends (0, passport_1.PassportStrategy)(pas
             throw new common_1.UnauthorizedException('User not found or inactive');
         }
         return {
-            userId: payload.userId,
-            username: payload.username,
+            id: user.user_id,
+            userId: user.user_id,
+            username: user.username,
+            email: user.email,
+            role: user.role,
+            fullName: user.full_name,
+            avatarUrl: user.avatar_url,
         };
     }
 };

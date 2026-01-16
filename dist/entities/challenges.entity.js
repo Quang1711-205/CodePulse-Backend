@@ -16,6 +16,7 @@ const lesson_entity_1 = require("./lesson.entity");
 const badges_entity_1 = require("./badges.entity");
 const user_challenges_entity_1 = require("./user-challenges.entity");
 const exercise_comments_entity_1 = require("./exercise-comments.entity");
+const typeorm_2 = require("typeorm");
 let Challenge = class Challenge {
 };
 exports.Challenge = Challenge;
@@ -105,14 +106,17 @@ __decorate([
 ], Challenge.prototype, "created_at", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => path_sections_entity_1.PathSection, section => section.challenges, { onDelete: 'SET NULL' }),
+    (0, typeorm_2.JoinColumn)({ name: 'section_id' }),
     __metadata("design:type", path_sections_entity_1.PathSection)
 ], Challenge.prototype, "section", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => lesson_entity_1.Lesson, lesson => lesson.challenges, { onDelete: 'SET NULL' }),
+    (0, typeorm_2.JoinColumn)({ name: 'lesson_id' }),
     __metadata("design:type", lesson_entity_1.Lesson)
 ], Challenge.prototype, "lesson", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => badges_entity_1.Badge, badge => badge.challenges, { onDelete: 'SET NULL' }),
+    (0, typeorm_2.JoinColumn)({ name: 'badge_id' }),
     __metadata("design:type", badges_entity_1.Badge)
 ], Challenge.prototype, "badge", void 0);
 __decorate([

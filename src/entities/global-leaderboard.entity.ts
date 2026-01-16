@@ -1,6 +1,7 @@
 // src/entities/global-leaderboard.entity.ts
 import { Entity, PrimaryGeneratedColumn, Column, Index, ManyToOne, UpdateDateColumn } from 'typeorm';
 import { User } from './user.entity';
+import { JoinColumn } from 'typeorm';
 
 @Entity()
 export class GlobalLeaderboard {
@@ -23,5 +24,6 @@ export class GlobalLeaderboard {
 
   // Relations
   @ManyToOne(() => User, user => user.global_leaderboard, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
   user: User;
 }

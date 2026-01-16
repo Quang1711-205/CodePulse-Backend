@@ -85,6 +85,18 @@ __decorate([
     __metadata("design:type", Boolean)
 ], User.prototype, "is_active", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ default: 'user' }),
+    __metadata("design:type", String)
+], User.prototype, "role", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'int', default: 1 }),
+    __metadata("design:type", Number)
+], User.prototype, "level", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'int', default: 0 }),
+    __metadata("design:type", Number)
+], User.prototype, "current_streak", void 0);
+__decorate([
     (0, typeorm_1.OneToMany)(() => exercise_entity_1.Exercise, exercise => exercise.user),
     __metadata("design:type", Array)
 ], User.prototype, "exercises", void 0);

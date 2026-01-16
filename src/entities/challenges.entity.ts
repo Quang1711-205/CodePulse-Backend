@@ -5,6 +5,7 @@ import { Lesson } from './lesson.entity';
 import { Badge } from './badges.entity';
 import { UserChallenge } from './user-challenges.entity';
 import { ExerciseComment } from './exercise-comments.entity';
+import { JoinColumn } from 'typeorm';
 
 @Entity('challenges')
 @Index(['challenge_type', 'is_active'])
@@ -74,12 +75,15 @@ export class Challenge {
 
   Relations
   @ManyToOne(() => PathSection, section => section.challenges, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'section_id' })
   section: PathSection;
 
   @ManyToOne(() => Lesson, lesson => lesson.challenges, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'lesson_id' })
   lesson: Lesson;
 
   @ManyToOne(() => Badge, badge => badge.challenges, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'badge_id' })
   badge: Badge;
 
   @OneToMany(() => UserChallenge, user_challenge => user_challenge.challenge)

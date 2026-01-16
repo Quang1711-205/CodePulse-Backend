@@ -1,6 +1,7 @@
 // src/entities/user-streaks.entity.ts
 import { Entity, PrimaryGeneratedColumn, Column, Index, ManyToOne } from 'typeorm';
 import { User } from './user.entity';
+import { JoinColumn } from 'typeorm';
 
 @Entity('user_streaks')
 export class UserStreak {
@@ -21,5 +22,6 @@ export class UserStreak {
 
   // Relations
   @ManyToOne(() => User, user => user.streak, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
   user: User;
 }

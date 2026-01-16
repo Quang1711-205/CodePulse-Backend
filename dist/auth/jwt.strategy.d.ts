@@ -6,8 +6,13 @@ export declare class JwtStrategy extends JwtStrategy_base {
     private userRepo;
     constructor(userRepo: Repository<User>);
     validate(payload: any): Promise<{
-        userId: any;
-        username: any;
+        id: number;
+        userId: number;
+        username: string;
+        email: string;
+        role: string;
+        fullName: string;
+        avatarUrl: string;
     }>;
 }
 export {};

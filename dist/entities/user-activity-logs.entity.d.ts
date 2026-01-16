@@ -7,6 +7,7 @@ export declare class UserActivityLog {
     reference_type: string;
     ip_address: string;
     user_agent: string;
+    xpEarned: number;
     created_at: Date;
     user: User;
 }

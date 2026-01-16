@@ -17,6 +17,7 @@ export declare class LearningPathsService {
             pathId: number;
             pathName: string;
             description: string;
+            imageUrl: string;
             difficultyLevel: "beginner" | "intermediate" | "advanced";
             estimatedHours: number;
             totalSections: number;
@@ -32,6 +33,7 @@ export declare class LearningPathsService {
             pathId: number;
             pathName: string;
             description: string;
+            imageUrl: string;
             difficultyLevel: "beginner" | "intermediate" | "advanced";
             estimatedHours: number;
             totalSections: number;

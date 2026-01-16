@@ -17,6 +17,16 @@ const exercises_module_1 = require("./exercises/exercises.module");
 const learning_paths_module_1 = require("./learning-paths/learning-paths.module");
 const ai_hint_module_1 = require("./ai-hint/ai-hint.module");
 const emotion_analytics_module_1 = require("./emotion_analytics/emotion-analytics.module");
+const dashboard_module_1 = require("./dashboard/dashboard.module");
+const notifications_module_1 = require("./notifications/notifications.module");
+const user_profile_module_1 = require("./user-profile/user-profile.module");
+const statistics_module_1 = require("./statistics/statistics.module");
+const goals_module_1 = require("./goals/goals.module");
+const recommendations_module_1 = require("./recommendations/recommendations.module");
+const serve_static_1 = require("@nestjs/serve-static");
+const path_1 = require("path");
+const ai_chat_module_1 = require("./ai-chat/ai-chat.module");
+const admin_module_1 = require("./admin/admin.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -47,6 +57,10 @@ exports.AppModule = AppModule = __decorate([
                 synchronize: false,
                 logging: true,
             }),
+            serve_static_1.ServeStaticModule.forRoot({
+                rootPath: (0, path_1.join)(__dirname, '..', 'uploads'),
+                serveRoot: '/uploads',
+            }),
             auth_module_1.AuthModule,
             user_progress_module_1.UserProgressModule,
             lessons_module_1.LessonsModule,
@@ -54,6 +68,14 @@ exports.AppModule = AppModule = __decorate([
             learning_paths_module_1.LearningPathsModule,
             ai_hint_module_1.AIHintModule,
             emotion_analytics_module_1.EmotionAnalyticsModule,
+            dashboard_module_1.DashboardModule,
+            notifications_module_1.NotificationModule,
+            user_profile_module_1.UserProfileModule,
+            statistics_module_1.StatisticsModule,
+            goals_module_1.GoalsModule,
+            recommendations_module_1.RecommendationsModule,
+            ai_chat_module_1.AiChatModule,
+            admin_module_1.AdminModule,
         ],
     })
 ], AppModule);

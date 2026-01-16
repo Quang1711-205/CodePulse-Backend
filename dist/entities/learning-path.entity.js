@@ -47,6 +47,10 @@ __decorate([
     __metadata("design:type", Boolean)
 ], LearningPath.prototype, "is_active", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ type: 'varchar', length: 1000, nullable: true, comment: 'URL hình ảnh khóa học' }),
+    __metadata("design:type", String)
+], LearningPath.prototype, "image_url", void 0);
+__decorate([
     (0, typeorm_1.CreateDateColumn)(),
     __metadata("design:type", Date)
 ], LearningPath.prototype, "created_at", void 0);

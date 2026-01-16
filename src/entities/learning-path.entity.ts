@@ -28,6 +28,9 @@ export class LearningPath {
   @Column({ type: 'boolean', default: true })
   is_active: boolean;
 
+  @Column({ type: 'varchar', length: 1000, nullable: true, comment: 'URL hình ảnh khóa học' })
+  image_url: string;
+
   @CreateDateColumn()
   created_at: Date;
 
@@ -46,4 +49,6 @@ export class LearningPath {
 
   @OneToMany(() => User, user => user.learningPath)
   users: User[];
+
+  
 }

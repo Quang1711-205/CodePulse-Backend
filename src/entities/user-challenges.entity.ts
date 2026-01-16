@@ -2,6 +2,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, Index, ManyToOne, CreateDateColumn } from 'typeorm';
 import { User } from './user.entity';
 import { Challenge } from './challenges.entity';
+import { JoinColumn } from 'typeorm';
 
 @Entity('user_challenges')
 @Index(['user', 'status', 'is_completed'])
@@ -35,8 +36,10 @@ export class UserChallenge {
 
   // Relations
   @ManyToOne(() => User, user => user.challenges, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
   user: User;
 
   @ManyToOne(() => Challenge, challenge => challenge.user_challenges, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'challenge_id' })
   challenge: Challenge;
 }

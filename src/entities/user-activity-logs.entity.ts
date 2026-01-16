@@ -1,6 +1,7 @@
 // src/entities/user-activity-logs.entity.ts
 import { Entity, PrimaryGeneratedColumn, Column, Index, ManyToOne, CreateDateColumn } from 'typeorm';
 import { User } from './user.entity';
+import { JoinColumn } from 'typeorm';
 
 @Entity('user_activity_logs')
 @Index(['user', 'activity_type', 'created_at'])
@@ -31,10 +32,14 @@ export class UserActivityLog {
   @Column({ type: 'text', nullable: true })
   user_agent: string;
 
+  @Column({ name: 'xp_earned', type: 'int', default: 0 })
+  xpEarned: number;
+
   @CreateDateColumn()
   created_at: Date;
 
   // Relations
   @ManyToOne(() => User, user => user.activity_logs, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
   user: User;
 }

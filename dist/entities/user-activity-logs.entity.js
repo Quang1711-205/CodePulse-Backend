@@ -12,6 +12,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.UserActivityLog = void 0;
 const typeorm_1 = require("typeorm");
 const user_entity_1 = require("./user.entity");
+const typeorm_2 = require("typeorm");
 let UserActivityLog = class UserActivityLog {
 };
 exports.UserActivityLog = UserActivityLog;
@@ -48,11 +49,16 @@ __decorate([
     __metadata("design:type", String)
 ], UserActivityLog.prototype, "user_agent", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ name: 'xp_earned', type: 'int', default: 0 }),
+    __metadata("design:type", Number)
+], UserActivityLog.prototype, "xpEarned", void 0);
+__decorate([
     (0, typeorm_1.CreateDateColumn)(),
     __metadata("design:type", Date)
 ], UserActivityLog.prototype, "created_at", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => user_entity_1.User, user => user.activity_logs, { onDelete: 'CASCADE' }),
+    (0, typeorm_2.JoinColumn)({ name: 'user_id' }),
     __metadata("design:type", user_entity_1.User)
 ], UserActivityLog.prototype, "user", void 0);
 exports.UserActivityLog = UserActivityLog = __decorate([

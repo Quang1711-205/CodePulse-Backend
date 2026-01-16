@@ -11,6 +11,7 @@ export declare class AuthController {
             user: {
                 id: number;
                 username: string;
+                role: string;
                 email: string;
                 fullName: string;
                 totalXp: number;
@@ -29,6 +30,7 @@ export declare class AuthController {
                 username: string;
                 email: string;
                 fullName: string;
+                role: string;
                 avatarUrl: string;
                 totalXp: number;
                 hintPoints: number;

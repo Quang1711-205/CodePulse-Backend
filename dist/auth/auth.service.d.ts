@@ -16,6 +16,7 @@ export declare class AuthService {
             user: {
                 id: number;
                 username: string;
+                role: string;
                 email: string;
                 fullName: string;
                 totalXp: number;
@@ -34,6 +35,7 @@ export declare class AuthService {
                 username: string;
                 email: string;
                 fullName: string;
+                role: string;
                 avatarUrl: string;
                 totalXp: number;
                 hintPoints: number;

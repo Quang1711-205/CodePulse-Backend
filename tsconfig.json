@@ -12,6 +12,6 @@
     "baseUrl": "./",
     "incremental": true,
     "skipLibCheck": true,
-    "types": ["node"]  // <-- thêm dòng này
+    "types": ["node", "express", "multer"]
   }
 }

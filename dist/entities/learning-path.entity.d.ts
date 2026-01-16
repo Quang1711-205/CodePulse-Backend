@@ -10,6 +10,7 @@ export declare class LearningPath {
     estimated_hours: number;
     display_order: number;
     is_active: boolean;
+    image_url: string;
     created_at: Date;
     updated_at: Date;
     sections: PathSection[];

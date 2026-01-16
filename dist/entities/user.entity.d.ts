@@ -32,6 +32,9 @@ export declare class User {
     updated_at: Date;
     last_login: Date;
     is_active: boolean;
+    role: string;
+    level: number;
+    current_streak: number;
     exercises: Exercise[];
     userExercises: UserExercise[];
     learningPath: LearningPath;
