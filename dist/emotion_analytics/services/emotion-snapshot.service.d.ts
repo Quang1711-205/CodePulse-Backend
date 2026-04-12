@@ -43,4 +43,5 @@ export declare class EmotionSnapshotService {
         sessionId: string;
         aiResults: AiPredictionResponse[];
     }): Promise<EmotionSnapshot[]>;
+    private validateAiResult;
 }

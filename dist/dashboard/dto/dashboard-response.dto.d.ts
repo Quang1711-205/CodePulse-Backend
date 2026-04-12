@@ -9,6 +9,9 @@ export declare class UserInfoDto {
     level: number;
     nextLevelXp: number;
     memberSince: Date;
+    currentLevelXp: number;
+    xpToNextLevel: number;
+    progressToNextLevel: number;
 }
 export declare class ContinueLearningDto {
     pathId: number;
@@ -91,18 +94,6 @@ export declare class DailyGoalDto {
     isCompleted: boolean;
     xpReward: number;
 }
-export declare class WeeklyProgressDto {
-    weekStart: Date;
-    weekEnd: Date;
-    dailyProgress: Array<{
-        date: Date;
-        xpEarned: number;
-        exercisesCompleted: number;
-        timeSpentMinutes: number;
-    }>;
-    weeklyXp: number;
-    weeklyRank?: number;
-}
 export declare class DashboardResponseDto {
     userInfo: UserInfoDto;
     continueLearning: ContinueLearningDto | null;
@@ -113,4 +104,25 @@ export declare class DashboardResponseDto {
     upcomingChallenges: UpcomingChallengeDto[];
     dailyGoals: DailyGoalDto[];
     weeklyProgress: WeeklyProgressDto;
+}
+export declare class WeeklyProgressFilterDto {
+    period: 'this_week' | 'last_week';
+}
+export declare class DailyProgressDto {
+    date: Date;
+    xpEarned: number;
+    exercisesCompleted: number;
+    timeSpentMinutes: number;
+    lessonsCompleted: number;
+}
+export declare class WeeklyProgressDto {
+    periodStart: Date;
+    periodEnd: Date;
+    dailyProgress: DailyProgressDto[];
+    totalXp: number;
+    totalExercises: number;
+    totalLessons: number;
+    averageXpPerDay: number;
+    weeklyRank?: number;
+    period: 'this_week' | 'last_week';
 }

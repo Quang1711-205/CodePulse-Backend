@@ -3,6 +3,9 @@ import { EmotionSnapshotService } from './emotion-snapshot.service';
 import { EmotionSummaryService } from './emotion-summary.service';
 import { EmotionAiService, KeystrokeData } from './emotion-ai.service';
 import { SessionStatus } from '../entities/emotion-session.entity';
+import { AlertDetectionService } from './Alert_detection.service';
+import { RiskProfileService } from './Risk-profile.service';
+import { InterventionService } from './Intervention.service';
 export interface StartSessionInput {
     userId: string;
     exerciseId: string;
@@ -23,8 +26,11 @@ export declare class EmotionAnalyticsService {
     private readonly snapshotService;
     private readonly summaryService;
     private readonly aiService;
+    private readonly alertDetectionService;
+    private readonly riskProfileService;
+    private readonly interventionService;
     private readonly logger;
-    constructor(sessionService: EmotionSessionService, snapshotService: EmotionSnapshotService, summaryService: EmotionSummaryService, aiService: EmotionAiService);
+    constructor(sessionService: EmotionSessionService, snapshotService: EmotionSnapshotService, summaryService: EmotionSummaryService, aiService: EmotionAiService, alertDetectionService: AlertDetectionService, riskProfileService: RiskProfileService, interventionService: InterventionService);
     startSession(input: StartSessionInput): Promise<{
         success: boolean;
         sessionId: string;
@@ -90,48 +96,6 @@ export declare class EmotionAnalyticsService {
             id: string;
             userId: string;
             exerciseId: string;
-            status: SessionStatus.COMPLETED | SessionStatus.ABANDONED | SessionStatus.ERROR;
-            startedAt: Date;
-            endedAt: Date;
-            durationSeconds: number;
-            totalSnapshots: number;
-        };
-        summary: {
-            dominantEmotion: import("../entities/emotion-snapshot.entity").EmotionType;
-            emotionDistribution: {
-                negative: number;
-                neutral: number;
-                positive: number;
-            };
-            mentalHealthScore: number;
-            focusScore: number;
-            stressScore: number;
-            flowTimeSeconds: number;
-            avgConfidence: number;
-            avgStability: number;
-            emotionChanges: number;
-            emotionalVolatility: number;
-            peakMoments: {
-                timestamp: number;
-                emotion: string;
-                confidence: number;
-                elapsedSeconds: number;
-            }[];
-            struggleMoments: {
-                timestamp: number;
-                emotion: string;
-                confidence: number;
-                elapsedSeconds: number;
-            }[];
-            suggestions: string[];
-            analysisQuality: import("../entities/emotion-session-summary.entity").AnalysisQuality;
-        };
-    } | {
-        success: boolean;
-        session: {
-            id: string;
-            userId: string;
-            exerciseId: string;
             status: SessionStatus;
             startedAt: Date;
             endedAt: Date;
@@ -153,6 +117,134 @@ export declare class EmotionAnalyticsService {
             avgStability: number;
             emotionChanges: number;
             emotionalVolatility: number;
+            suggestions: string[];
+            analysisQuality: import("../entities/emotion-session-summary.entity").AnalysisQuality;
+        };
+        alerts: {
+            total: number;
+            session: {
+                count: number;
+                items: {
+                    id: string;
+                    type: import("../entities/Mentals-healths-alert.entity").AlertType;
+                    severity: import("../entities/Mentals-healths-alert.entity").AlertSeverity;
+                    message: string;
+                    riskScore: number;
+                }[];
+            };
+            pattern: {
+                count: number;
+                items: {
+                    id: string;
+                    type: import("../entities/Mentals-healths-alert.entity").AlertType;
+                    severity: import("../entities/Mentals-healths-alert.entity").AlertSeverity;
+                    message: string;
+                    riskScore: number;
+                }[];
+            };
+        };
+        riskProfile: {
+            level: import("../entities/Mental-health-risk-profile.entity").RiskLevel;
+            score: number;
+            interventionNeeded: boolean;
+            recommendations: string[];
+        };
+        interventions: {
+            count: number;
+            items: {
+                id: string;
+                type: import("../entities/Intervention-log.entity").InterventionType;
+                message: string;
+                status: import("../entities/Intervention-log.entity").InterventionStatus;
+            }[];
+        };
+    } | {
+        success: boolean;
+        message: string;
+        session: {
+            id: string;
+            userId: string;
+            exerciseId: string;
+            status: SessionStatus;
+            startedAt: Date;
+            endedAt: Date;
+            durationSeconds: number;
+            totalSnapshots: number;
+        };
+        summary: {
+            dominantEmotion: string;
+            emotionDistribution: {
+                negative: number;
+                neutral: number;
+                positive: number;
+            };
+            mentalHealthScore: number;
+            focusScore: number;
+            stressScore: number;
+            flowTimeSeconds: number;
+            positiveTimeSeconds: number;
+            neutralTimeSeconds: number;
+            negativeTimeSeconds: number;
+            avgConfidence: number;
+            avgStability: number;
+            emotionChanges: number;
+            emotionalVolatility: number;
+            peakMoments: any[];
+            struggleMoments: any[];
+            suggestions: string[];
+            analysisQuality: string;
+        };
+        alerts: {
+            total: number;
+            session: {
+                count: number;
+                items: any[];
+                critical?: undefined;
+                warning?: undefined;
+            };
+            pattern: {
+                count: number;
+                items: any[];
+                critical?: undefined;
+                warning?: undefined;
+            };
+        };
+        riskProfile: any;
+        interventions: {
+            count: number;
+            items: any[];
+        };
+    } | {
+        success: boolean;
+        message: string;
+        session: {
+            id: string;
+            userId: string;
+            exerciseId: string;
+            status: SessionStatus;
+            startedAt: Date;
+            endedAt: Date;
+            durationSeconds: number;
+            totalSnapshots: number;
+        };
+        summary: {
+            dominantEmotion: import("../entities/emotion-snapshot.entity").EmotionType;
+            emotionDistribution: {
+                negative: number;
+                neutral: number;
+                positive: number;
+            };
+            mentalHealthScore: number;
+            focusScore: number;
+            stressScore: number;
+            flowTimeSeconds: number;
+            positiveTimeSeconds: number;
+            neutralTimeSeconds: number;
+            negativeTimeSeconds: number;
+            avgConfidence: number;
+            avgStability: number;
+            emotionChanges: number;
+            emotionalVolatility: number;
             peakMoments: {
                 timestamp: number;
                 emotion: string;
@@ -168,8 +260,73 @@ export declare class EmotionAnalyticsService {
             suggestions: string[];
             analysisQuality: import("../entities/emotion-session-summary.entity").AnalysisQuality;
         };
-        message?: undefined;
+        alerts: {
+            total: number;
+            session: {
+                count: number;
+                critical: number;
+                warning: number;
+                items: {
+                    id: string;
+                    type: import("../entities/Mentals-healths-alert.entity").AlertType;
+                    severity: import("../entities/Mentals-healths-alert.entity").AlertSeverity;
+                    message: string;
+                    riskScore: number;
+                    detectedAt: Date;
+                    recommendations: {
+                        priority: "high" | "medium" | "low";
+                        action: string;
+                        description: string;
+                        resources?: string[];
+                    }[];
+                }[];
+            };
+            pattern: {
+                count: number;
+                critical: number;
+                warning: number;
+                items: {
+                    id: any;
+                    type: any;
+                    severity: any;
+                    message: any;
+                    riskScore: any;
+                    detectedAt: any;
+                    recommendations: any;
+                }[];
+            };
+        };
+        riskProfile: {
+            level: any;
+            score: number;
+            components: {
+                stress: number;
+                burnout: number;
+                engagement: number;
+                stability: number;
+            };
+            trends: {
+                mentalHealth7d: number;
+                mentalHealth30d: number;
+                focus7d: number;
+                stress7d: number;
+            };
+            interventionNeeded: any;
+            recommendations: any;
+        };
+        interventions: {
+            count: number;
+            items: {
+                id: any;
+                alertId: any;
+                type: any;
+                message: any;
+                status: any;
+                createdAt: any;
+            }[];
+        };
     }>;
+    private buildCompleteResponse;
     getSessionDetail(sessionId: string): Promise<SessionWithSummary>;
     getUserDashboardStats(userId: string, timeRange?: 'week' | 'month' | 'all'): Promise<{
         totalSessions: number;
@@ -211,7 +368,6 @@ export declare class EmotionAnalyticsService {
             id: string;
             emotion: import("../entities/emotion-snapshot.entity").EmotionType;
             emotionVi: string;
-            emoji: string;
             confidence: number;
             stability: number;
             strength: import("../entities/emotion-snapshot.entity").EmotionStrength;

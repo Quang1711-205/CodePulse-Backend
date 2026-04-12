@@ -293,4 +293,179 @@ export class AdminExercisesService {
       message: 'Exercise deleted successfully',
     };
   }
+
+
+  async getUserSubmittedExercises(
+    userId: number,
+    page: number,
+    limit: number,
+  ) {
+    const skip = (page - 1) * limit;
+
+    // Lấy danh sách các exercise_id mà user đã submit
+    const submittedExercises = await this.submissionRepository
+      .createQueryBuilder('submission')
+      .select('submission.exercise_id', 'exerciseId')
+      .addSelect('MAX(submission.submitted_at)', 'lastSubmittedAt')
+      .addSelect('COUNT(*)', 'totalAttempts')
+      .addSelect(
+        'SUM(CASE WHEN submission.status = :status THEN 1 ELSE 0 END)',
+        'acceptedCount',
+      )
+      .addSelect('MAX(submission.score)', 'bestScore')
+      .addSelect('MAX(submission.performance_grade)', 'bestGrade')
+      .where('submission.user_id = :userId', { userId })
+      .setParameter('status', 'accepted')
+      .groupBy('submission.exercise_id')
+      .orderBy('lastSubmittedAt', 'DESC')
+      .limit(limit)
+      .offset(skip)
+      .getRawMany();
+
+    // Đếm tổng số bài tập đã submit
+    const total = await this.submissionRepository
+      .createQueryBuilder('submission')
+      .select('COUNT(DISTINCT submission.exercise_id)', 'count')
+      .where('submission.user_id = :userId', { userId })
+      .getRawOne();
+
+    // Lấy chi tiết các bài tập
+    const exerciseIds = submittedExercises.map((s) => s.exerciseId);
+    
+    if (exerciseIds.length === 0) {
+      return {
+        success: true,
+        data: [],
+        pagination: {
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+        },
+      };
+    }
+
+    const exercises = await this.exerciseRepository.find({
+      where: exerciseIds.map((id) => ({ exercise_id: id })),
+      relations: ['lesson', 'lesson.section', 'lesson.section.path'],
+    });
+
+    // Map exercise details với submission stats
+    const exerciseMap = new Map(
+      exercises.map((ex) => [ex.exercise_id, ex]),
+    );
+
+    const result = submittedExercises.map((sub) => {
+      const exercise = exerciseMap.get(sub.exerciseId);
+      return {
+        exerciseId: sub.exerciseId,
+        exerciseTitle: exercise?.exercise_title,
+        difficulty: exercise?.difficulty,
+        lessonTitle: exercise?.lesson?.lesson_title,
+        sectionName: exercise?.lesson?.section?.section_name,
+        pathName: exercise?.lesson?.section?.path?.path_name,
+        totalAttempts: parseInt(sub.totalAttempts),
+        acceptedCount: parseInt(sub.acceptedCount),
+        bestScore: sub.bestScore,
+        bestGrade: sub.bestGrade,
+        lastSubmittedAt: sub.lastSubmittedAt,
+        isCompleted: parseInt(sub.acceptedCount) > 0,
+      };
+    });
+
+    return {
+      success: true,
+      data: result,
+      pagination: {
+        page,
+        limit,
+        total: parseInt(total?.count || 0),
+        totalPages: Math.ceil(parseInt(total?.count || 0) / limit),
+      },
+    };
+  }
+
+  /**
+   * Lấy tất cả submissions của user cho một bài tập cụ thể (cho admin)
+   */
+  async getUserExerciseSubmissions(
+    userId: number,
+    exerciseId: number,
+    page: number,
+    limit: number,
+  ) {
+    const skip = (page - 1) * limit;
+
+    const [submissions, total] = await this.submissionRepository.findAndCount({
+      where: { 
+        user_id: userId,
+        exercise_id: exerciseId,
+      },
+      skip,
+      take: limit,
+      order: { submitted_at: 'DESC' },
+    });
+
+    return {
+      success: true,
+      data: submissions.map((submission) => ({
+        submissionId: submission.submission_id,
+        status: submission.status,
+        score: submission.score,
+        performanceGrade: submission.performance_grade,
+        executionTimeMs: submission.execution_time_ms,
+        memoryUsedMb: submission.memory_used_mb,
+        testCasesPassed: submission.test_cases_passed,
+        totalTestCases: submission.total_test_cases,
+        language: submission.language,
+        submittedCode: submission.submitted_code,
+        aiFeedback: submission.ai_feedback,
+        submittedAt: submission.submitted_at,
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  /**
+   * Lấy chi tiết một submission cụ thể (cho admin)
+   */
+  async getSubmissionDetail(submissionId: number) {
+    const submission = await this.submissionRepository.findOne({
+      where: { submission_id: submissionId },
+      relations: ['user', 'exercise', 'exercise.lesson', 'test_results'],
+    });
+
+    if (!submission) {
+      throw new NotFoundException('Submission not found');
+    }
+
+    return {
+      success: true,
+      data: {
+        submissionId: submission.submission_id,
+        userId: submission.user_id,
+        username: submission.user?.username,
+        exerciseId: submission.exercise_id,
+        exerciseTitle: submission.exercise?.exercise_title,
+        lessonTitle: submission.exercise?.lesson?.lesson_title,
+        status: submission.status,
+        score: submission.score,
+        performanceGrade: submission.performance_grade,
+        executionTimeMs: submission.execution_time_ms,
+        memoryUsedMb: submission.memory_used_mb,
+        testCasesPassed: submission.test_cases_passed,
+        totalTestCases: submission.total_test_cases,
+        language: submission.language,
+        submittedCode: submission.submitted_code,
+        aiFeedback: submission.ai_feedback,
+        submittedAt: submission.submitted_at,
+        testResults: submission.test_results,
+      },
+    };
+  }
 }

@@ -28,6 +28,10 @@ let StatisticsController = class StatisticsController {
         const userId = req.user.userId;
         return this.statisticsService.getTimeStats(userId);
     }
+    getActivityStats(req) {
+        const userId = req.user.userId;
+        return this.statisticsService.getActivityStats(userId);
+    }
     getPerformanceStats(req) {
         const userId = req.user.userId;
         return this.statisticsService.getPerformanceStats(userId);
@@ -60,6 +64,13 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], StatisticsController.prototype, "getTimeStats", null);
+__decorate([
+    (0, common_1.Get)('activity'),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], StatisticsController.prototype, "getActivityStats", null);
 __decorate([
     (0, common_1.Get)('performance'),
     __param(0, (0, common_1.Req)()),

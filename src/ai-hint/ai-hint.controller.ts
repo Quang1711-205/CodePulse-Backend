@@ -14,40 +14,34 @@ export class AIHintController {
 
   @Post('generate')
   async generateHint(
-    @Body('exerciseId') exerciseId: number,
-    @Body('currentCode') currentCode: string,
-    @Body('language') language: string,
+      @Body('exerciseId') exerciseId: number,
+      @Body('currentCode') currentCode: string,
+      @Body('language') language: string,
+      @Body('error_context') errorContext?: { raw_error: string; ai_explanation: string | null }, // ✅ thêm
   ) {
-    console.log('📥 Received hint request:', { exerciseId, language });
+      console.log('📥 Received hint request:', {
+          exerciseId,
+          language,
+          has_error_context: !!errorContext, // ✅ thêm log
+      });
 
-    // ✅ FIX: Fetch exercise từ DB
-    const exercise = await this.exerciseRepository.findOne({
-      where: { 
-        exercise_id: exerciseId, 
-        is_active: true 
-      },
-    });
+      const exercise = await this.exerciseRepository.findOne({
+          where: { exercise_id: exerciseId, is_active: true },
+      });
 
-    if (!exercise) {
-      console.error('❌ Exercise not found:', exerciseId);
-      throw new HttpException(
-        'Không tìm thấy bài tập',
-        HttpStatus.NOT_FOUND,
+      if (!exercise) {
+          throw new HttpException('Không tìm thấy bài tập', HttpStatus.NOT_FOUND);
+      }
+
+      console.log('✅ Exercise found:', exercise.exercise_title);
+
+      const hint = await this.aiHintService.generateNextStepsHint(
+          exercise,
+          currentCode,
+          language,
+          errorContext, // ✅ truyền xuống
       );
-    }
 
-    console.log('✅ Exercise found:', exercise.exercise_title);
-
-    // Gọi AI service
-    const hint = await this.aiHintService.generateNextStepsHint(
-      exercise,
-      currentCode,
-      language,
-    );
-
-    return {
-      success: true,
-      data: hint,
-    };
+      return { success: true, data: hint };
   }
 }

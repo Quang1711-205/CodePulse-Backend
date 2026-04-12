@@ -37,6 +37,7 @@ export declare class AdminUsersController {
             role: string;
             level: number;
             current_streak: number;
+            learning_path_id: number;
             exercises: import("../../entities/exercise.entity").Exercise[];
             userExercises: import("../../entities/user-exercise.entity").UserExercise[];
             learningPath: import("../../entities/learning-path.entity").LearningPath;

@@ -11,6 +11,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ChatbotKnowledgeBase = void 0;
 const typeorm_1 = require("typeorm");
+const typeorm_2 = require("typeorm");
 const lesson_entity_1 = require("./lesson.entity");
 const exercise_entity_1 = require("./exercise.entity");
 const path_sections_entity_1 = require("./path-sections.entity");
@@ -115,14 +116,17 @@ __decorate([
 ], ChatbotKnowledgeBase.prototype, "related_section_id", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => lesson_entity_1.Lesson, lesson => lesson.knowledge_bases, { onDelete: 'SET NULL' }),
+    (0, typeorm_2.JoinColumn)({ name: 'related_lesson_id' }),
     __metadata("design:type", lesson_entity_1.Lesson)
 ], ChatbotKnowledgeBase.prototype, "related_lesson", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => exercise_entity_1.Exercise, exercise => exercise.knowledge_bases, { onDelete: 'SET NULL' }),
+    (0, typeorm_2.JoinColumn)({ name: 'related_exercise_id' }),
     __metadata("design:type", exercise_entity_1.Exercise)
 ], ChatbotKnowledgeBase.prototype, "related_exercise", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => path_sections_entity_1.PathSection, section => section.knowledge_bases, { onDelete: 'SET NULL' }),
+    (0, typeorm_2.JoinColumn)({ name: 'related_section_id' }),
     __metadata("design:type", path_sections_entity_1.PathSection)
 ], ChatbotKnowledgeBase.prototype, "related_section", void 0);
 exports.ChatbotKnowledgeBase = ChatbotKnowledgeBase = __decorate([

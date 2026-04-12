@@ -24,8 +24,9 @@ const user_lesson_progress_entity_1 = require("../entities/user-lesson-progress.
 const xp_transactions_entity_1 = require("../entities/xp-transactions.entity");
 const ai_service_1 = require("./ai.service");
 const user_progress_service_1 = require("../user-progress/user-progress.service");
+const notifications_service_1 = require("../notifications/notifications.service");
 let ExercisesService = class ExercisesService {
-    constructor(exerciseRepository, submissionRepository, userRepository, stepRepository, lessonProgressRepository, xpTransactionRepository, geminiAIService, dataSource, userProgressService) {
+    constructor(exerciseRepository, submissionRepository, userRepository, stepRepository, lessonProgressRepository, xpTransactionRepository, geminiAIService, dataSource, userProgressService, notificationService) {
         this.exerciseRepository = exerciseRepository;
         this.submissionRepository = submissionRepository;
         this.userRepository = userRepository;
@@ -35,6 +36,7 @@ let ExercisesService = class ExercisesService {
         this.geminiAIService = geminiAIService;
         this.dataSource = dataSource;
         this.userProgressService = userProgressService;
+        this.notificationService = notificationService;
     }
     async getExerciseDetail(exerciseId, userId) {
         const exercise = await this.exerciseRepository.findOne({
@@ -170,6 +172,41 @@ let ExercisesService = class ExercisesService {
             console.log('🔄 Updating lesson progress...');
             await this.userProgressService.updateLessonProgressAfterSubmit(userId, exercise.lesson_id, exercise_id, true);
             console.log('✅ Lesson progress updated');
+            console.log('🔔 Creating notification...');
+            try {
+                const now = new Date();
+                const formattedDate = now.toLocaleString('vi-VN', {
+                    weekday: 'long',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                });
+                await this.notificationService.create({
+                    userId,
+                    type: 'achievement',
+                    title: isFirstTimeComplete ? '🎉 Hoàn thành bài tập!' : '✅ Cải thiện kết quả!',
+                    message: isFirstTimeComplete
+                        ? `Chúc mừng! Bạn vừa hoàn thành bài tập "${exercise.exercise_title}" và nhận được ${xpEarned} XP\n📅 ${formattedDate}`
+                        : `Bạn đã cải thiện kết quả bài tập "${exercise.exercise_title}" với điểm ${performanceGrade}\n📅 ${formattedDate}`,
+                    priority: isFirstTimeComplete ? 'high' : 'medium',
+                    actionUrl: `/exercises/${exercise_id}`,
+                    metadata: {
+                        exercise_id,
+                        exercise_title: exercise.exercise_title,
+                        xp_earned: xpEarned,
+                        performance_grade: performanceGrade,
+                        score,
+                        is_first_complete: isFirstTimeComplete,
+                        completed_at: now.toISOString(),
+                    },
+                });
+                console.log('✅ Notification created');
+            }
+            catch (notifError) {
+                console.error('❌ Failed to create notification:', notifError);
+            }
             const lessonProgress = await this.userProgressService.getLessonDetailWithProgress(userId, exercise.lesson_id);
             return {
                 success: true,
@@ -249,6 +286,7 @@ exports.ExercisesService = ExercisesService = __decorate([
         typeorm_2.Repository,
         ai_service_1.GeminiAIService,
         typeorm_2.DataSource,
-        user_progress_service_1.UserProgressService])
+        user_progress_service_1.UserProgressService,
+        notifications_service_1.NotificationService])
 ], ExercisesService);
 //# sourceMappingURL=exercises.service.js.map

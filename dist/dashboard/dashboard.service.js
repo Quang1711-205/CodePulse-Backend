@@ -74,9 +74,10 @@ let DashboardService = class DashboardService {
         };
     }
     async getUserInfo(userId) {
-        const user = await this.userRepo.findOne({ where: { user_id: userId } });
-        const level = Math.floor(user.total_xp / 100);
-        const nextLevelXp = (level + 1) * 100;
+        const user = await this.userRepo.findOne({ where: { user_id: userId }, relations: ['learningPath'] });
+        const level = this.calculateLevel(user.total_xp);
+        const nextLevelXp = this.getXpForLevel(level + 1);
+        const currentLevelXp = this.getXpForLevel(level);
         return {
             userId: user.user_id,
             username: user.username,
@@ -86,9 +87,28 @@ let DashboardService = class DashboardService {
             totalXp: user.total_xp,
             hintPoints: user.hint_points,
             level,
+            currentLevelXp,
             nextLevelXp,
+            xpToNextLevel: nextLevelXp - user.total_xp,
+            progressToNextLevel: ((user.total_xp - currentLevelXp) / (nextLevelXp - currentLevelXp)) * 100,
             memberSince: user.created_at,
         };
+    }
+    calculateLevel(xp) {
+        let level = 0;
+        let totalXpNeeded = 0;
+        while (totalXpNeeded <= xp) {
+            level++;
+            totalXpNeeded += level * 50 + 50;
+        }
+        return Math.max(1, level - 1);
+    }
+    getXpForLevel(level) {
+        let totalXp = 0;
+        for (let i = 1; i <= level; i++) {
+            totalXp += i * 50 + 50;
+        }
+        return totalXp;
     }
     async getContinueLearning(userId) {
         const latestLesson = await this.lessonProgressRepo
@@ -165,12 +185,14 @@ let DashboardService = class DashboardService {
             .addSelect('SUM(CASE WHEN es.status = "accepted" THEN 1 ELSE 0 END)', 'accepted')
             .addSelect('COUNT(*)', 'total')
             .getRawOne();
+        const currentStreak = await this.calculateCurrentStreak(userId);
+        const longestStreak = await this.calculateLongestStreak(userId);
         return {
             totalLessonsCompleted: totalLessons,
             totalExercisesCompleted: parseInt(totalExercises.count) || 0,
             totalQuizzesCompleted: parseInt(totalQuizzes[0]?.count) || 0,
-            currentStreak: streak?.current_streak_days || 0,
-            longestStreak: streak?.longest_streak_days || 0,
+            currentStreak,
+            longestStreak,
             totalBadges,
             globalRank: rank?.rank_position,
             weeklyXp: weeklyXp?.weekly_xp || 0,
@@ -180,6 +202,59 @@ let DashboardService = class DashboardService {
                 ? (submissionStats.accepted / submissionStats.total) * 100
                 : 0,
         };
+    }
+    async calculateCurrentStreak(userId) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        let streak = 0;
+        let currentDate = new Date(today);
+        while (true) {
+            const hasActivity = await this.xpRepo
+                .createQueryBuilder('xp')
+                .where('xp.user_id = :userId', { userId })
+                .andWhere('DATE(xp.created_at) = :date', {
+                date: currentDate.toISOString().split('T')[0]
+            })
+                .getCount();
+            if (hasActivity > 0) {
+                streak++;
+                currentDate.setDate(currentDate.getDate() - 1);
+            }
+            else {
+                if (streak === 0 && currentDate.getTime() === today.getTime()) {
+                    currentDate.setDate(currentDate.getDate() - 1);
+                    continue;
+                }
+                break;
+            }
+        }
+        return streak;
+    }
+    async calculateLongestStreak(userId) {
+        const activities = await this.xpRepo
+            .createQueryBuilder('xp')
+            .where('xp.user_id = :userId', { userId })
+            .select('DATE(xp.created_at)', 'activity_date')
+            .groupBy('DATE(xp.created_at)')
+            .orderBy('DATE(xp.created_at)', 'ASC')
+            .getRawMany();
+        if (activities.length === 0)
+            return 0;
+        let longestStreak = 1;
+        let currentStreak = 1;
+        for (let i = 1; i < activities.length; i++) {
+            const prevDate = new Date(activities[i - 1].activity_date);
+            const currDate = new Date(activities[i].activity_date);
+            const diffDays = Math.floor((currDate.getTime() - prevDate.getTime()) / (1000 * 60 * 60 * 24));
+            if (diffDays === 1) {
+                currentStreak++;
+                longestStreak = Math.max(longestStreak, currentStreak);
+            }
+            else {
+                currentStreak = 1;
+            }
+        }
+        return longestStreak;
     }
     async getRecommendations(userId) {
         const user = await this.userRepo.findOne({ where: { user_id: userId } });
@@ -262,7 +337,7 @@ let DashboardService = class DashboardService {
         const notifications = await this.notificationRepo.find({
             where: { userId, isRead: false },
             order: { createdAt: 'DESC' },
-            take: 5,
+            take: 50,
         });
         return notifications.map((n) => ({
             notificationId: n.notificationId,
@@ -304,8 +379,12 @@ let DashboardService = class DashboardService {
         return challenges.map((uc) => {
             const progress = (uc.progress_value / uc.challenge.requirement_value) * 100;
             const now = new Date();
-            const deadline = uc.challenge.valid_to;
-            const isExpiringSoon = deadline && (deadline.getTime() - now.getTime()) < 86400000 * 3;
+            const deadline = uc.challenge.valid_to
+                ? new Date(uc.challenge.valid_to)
+                : null;
+            const isExpiringSoon = deadline
+                ? (deadline.getTime() - now.getTime()) < 86400000 * 3
+                : false;
             return {
                 challengeId: uc.challenge.challenge_id,
                 challengeName: uc.challenge.challenge_name,
@@ -353,51 +432,104 @@ let DashboardService = class DashboardService {
         ];
         return goals;
     }
-    async getWeeklyProgress(userId) {
-        const weekStart = this.getWeekStart();
-        const weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekEnd.getDate() + 6);
+    async getWeeklyProgress(userId, period = 'this_week') {
+        const { startDate, endDate, days } = this.getPeriodRange(period);
         const dailyData = [];
-        for (let i = 0; i < 7; i++) {
-            const date = new Date(weekStart);
+        for (let i = 0; i < days; i++) {
+            const date = new Date(startDate);
             date.setDate(date.getDate() + i);
+            const dateStr = this.formatDateForDB(date);
             const dayXp = await this.xpRepo
                 .createQueryBuilder('xp')
                 .where('xp.user_id = :userId', { userId })
-                .andWhere('DATE(xp.created_at) = :date', { date: date.toISOString().split('T')[0] })
+                .andWhere('DATE(xp.created_at) = :date', { date: dateStr })
                 .select('SUM(xp.xp_amount)', 'total')
                 .getRawOne();
             const dayExercises = await this.submissionRepo
                 .createQueryBuilder('es')
                 .where('es.user_id = :userId', { userId })
-                .andWhere('DATE(es.submitted_at) = :date', { date: date.toISOString().split('T')[0] })
+                .andWhere('DATE(es.submitted_at) = :date', { date: dateStr })
                 .andWhere('es.status = :status', { status: 'accepted' })
                 .getCount();
+            const dayLessons = await this.lessonProgressRepo
+                .createQueryBuilder('ulp')
+                .where('ulp.user_id = :userId', { userId })
+                .andWhere('DATE(ulp.completed_at) = :date', { date: dateStr })
+                .andWhere('ulp.is_completed = true')
+                .getCount();
+            const timeSpent = await this.activityRepo
+                .createQueryBuilder('ual')
+                .where('ual.user_id = :userId', { userId })
+                .andWhere('DATE(ual.created_at) = :date', { date: dateStr })
+                .andWhere('ual.activity_type IN (:...types)', {
+                types: ['lesson_view', 'exercise_submit']
+            })
+                .select('COUNT(*) * 15', 'minutes')
+                .getRawOne();
             dailyData.push({
                 date,
                 xpEarned: parseInt(dayXp?.total) || 0,
                 exercisesCompleted: dayExercises,
-                timeSpentMinutes: 0,
+                lessonsCompleted: dayLessons,
+                timeSpentMinutes: parseInt(timeSpent?.minutes) || 0,
             });
         }
-        const weeklyXp = dailyData.reduce((sum, d) => sum + d.xpEarned, 0);
-        const weeklyRank = await this.weeklyLeaderboardRepo.findOne({
+        const totalXp = dailyData.reduce((sum, d) => sum + d.xpEarned, 0);
+        const totalExercises = dailyData.reduce((sum, d) => sum + d.exercisesCompleted, 0);
+        const totalLessons = dailyData.reduce((sum, d) => sum + d.lessonsCompleted, 0);
+        const averageXpPerDay = days > 0 ? totalXp / days : 0;
+        const weekStart = period === 'this_week'
+            ? this.getWeekStart(0)
+            : this.getWeekStart(-1);
+        const ranking = await this.weeklyLeaderboardRepo.findOne({
             where: { user_id: userId, week_start_date: weekStart },
             select: ['rank_position'],
         });
         return {
-            weekStart,
-            weekEnd,
+            periodStart: startDate,
+            periodEnd: endDate,
             dailyProgress: dailyData,
-            weeklyXp,
-            weeklyRank: weeklyRank?.rank_position,
+            totalXp,
+            totalExercises,
+            totalLessons,
+            averageXpPerDay,
+            weeklyRank: ranking?.rank_position,
+            period,
         };
     }
-    getWeekStart() {
+    formatDateForDB(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+    getPeriodRange(period) {
+        const days = 7;
+        let startDate;
+        let endDate;
+        if (period === 'this_week') {
+            startDate = this.getWeekStart(0);
+            endDate = new Date(startDate);
+            endDate.setDate(startDate.getDate() + 6);
+            endDate.setHours(23, 59, 59, 999);
+        }
+        else {
+            startDate = this.getWeekStart(-1);
+            endDate = new Date(startDate);
+            endDate.setDate(startDate.getDate() + 6);
+            endDate.setHours(23, 59, 59, 999);
+        }
+        return { startDate, endDate, days };
+    }
+    getWeekStart(weeksOffset = 0) {
         const now = new Date();
+        now.setHours(0, 0, 0, 0);
         const day = now.getDay();
-        const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-        return new Date(now.setDate(diff));
+        const diff = day === 0 ? -6 : 1 - day;
+        const monday = new Date(now);
+        monday.setDate(now.getDate() + diff);
+        monday.setDate(monday.getDate() + (weeksOffset * 7));
+        return monday;
     }
     getActivityDescription(activity) {
         const descriptions = {

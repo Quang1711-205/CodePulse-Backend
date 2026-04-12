@@ -13,6 +13,7 @@ import { XpTransaction } from 'src/entities/xp-transactions.entity';
 import { GeminiAIService } from './ai.service';
 import { GetHintDto } from './dto/get-hint.dto';
 import { UserProgressService } from '../user-progress/user-progress.service';
+import { NotificationService } from 'src/notifications/notifications.service';
 
 @Injectable()
 export class ExercisesService {
@@ -32,6 +33,7 @@ export class ExercisesService {
     private geminiAIService: GeminiAIService,
     private dataSource: DataSource,
     private userProgressService: UserProgressService,
+    private notificationService: NotificationService,
   ) {}
 
   // Lấy chi tiết bài tập
@@ -101,346 +103,196 @@ export class ExercisesService {
     };
   }
 
-  // Đánh dấu bài tập hoàn thành (khi pass >= 70%)
-  // async markExerciseCompleted(
-  //   userId: number,
-  //   completedDto: MarkExerciseCompletedDto,
-  // ): Promise<CompletionResultDto> {
-  //   const { 
-  //     exercise_id, 
-  //     submitted_code, 
-  //     pass_percentage, 
-  //     test_cases_passed, 
-  //     total_test_cases,
-  //     execution_time_ms,
-  //     memory_used_mb,
-  //     language
-  //   } = completedDto;
+async markExerciseCompleted(
+  userId: number,
+  completedDto: MarkExerciseCompletedDto,
+): Promise<CompletionResultDto> {
+  const { 
+    exercise_id, 
+    submitted_code, 
+    pass_percentage, 
+    test_cases_passed, 
+    total_test_cases,
+    execution_time_ms,
+    memory_used_mb,
+    language
+  } = completedDto;
 
-  //   // Validate pass percentage
-  //   if (pass_percentage < 70) {
-  //     throw new BadRequestException('Phải đạt tối thiểu 70% để hoàn thành bài tập');
-  //   }
+  if (pass_percentage < 70) {
+    throw new BadRequestException('Phải đạt tối thiểu 70% để hoàn thành bài tập');
+  }
 
-  //   // Bắt đầu transaction
-  //   const queryRunner = this.dataSource.createQueryRunner();
-  //   await queryRunner.connect();
-  //   await queryRunner.startTransaction();
+  const queryRunner = this.dataSource.createQueryRunner();
+  await queryRunner.connect();
+  await queryRunner.startTransaction();
 
-  //   try {
-  //     // 1. Kiểm tra bài tập
-  //     const exercise = await queryRunner.manager.findOne(Exercise, {
-  //       where: { exercise_id, is_active: true },
-  //       relations: ['lesson'],
-  //     });
+  try {
+    // 1. Kiểm tra bài tập
+    const exercise = await queryRunner.manager.findOne(Exercise, {
+      where: { exercise_id, is_active: true },
+      relations: ['lesson'],
+    });
 
-  //     if (!exercise) {
-  //       throw new NotFoundException('Bài tập không tồn tại');
-  //     }
+    if (!exercise) {
+      throw new NotFoundException('Bài tập không tồn tại');
+    }
 
-  //     // 2. Kiểm tra user
-  //     const user = await queryRunner.manager.findOne(User, {
-  //       where: { user_id: userId },
-  //     });
+    // 2. Kiểm tra user
+    const user = await queryRunner.manager.findOne(User, {
+      where: { user_id: userId },
+    });
 
-  //     if (!user) {
-  //       throw new NotFoundException('User không tồn tại');
-  //     }
+    if (!user) {
+      throw new NotFoundException('User không tồn tại');
+    }
 
-  //     // 3. Kiểm tra đã complete chưa
-  //     const existingSubmission = await queryRunner.manager.findOne(ExerciseSubmission, {
-  //       where: { 
-  //         user_id: userId, 
-  //         exercise_id,
-  //         status: 'accepted'
-  //       },
-  //     });
+    // 3. Kiểm tra đã complete chưa
+    const existingSubmission = await queryRunner.manager.findOne(ExerciseSubmission, {
+      where: { 
+        user_id: userId, 
+        exercise_id,
+        status: 'accepted'
+      },
+    });
 
-  //     const isFirstTimeComplete = !existingSubmission;
-  //     let xpEarned = 0;
+    const isFirstTimeComplete = !existingSubmission;
+    let xpEarned = 0;
 
-  //     // 4. Tạo submission mới
-  //     const score = Math.round((test_cases_passed / total_test_cases) * exercise.max_score);
-  //     let performanceGrade = 'C';
-      
-  //     if (pass_percentage === 100) performanceGrade = 'A+';
-  //     else if (pass_percentage >= 90) performanceGrade = 'A';
-  //     else if (pass_percentage >= 80) performanceGrade = 'B';
-  //     else if (pass_percentage >= 70) performanceGrade = 'C';
+    // 4. Tạo submission mới
+    const score = Math.round((test_cases_passed / total_test_cases) * exercise.max_score);
+    let performanceGrade = 'C';
+    
+    if (pass_percentage === 100) performanceGrade = 'A+';
+    else if (pass_percentage >= 90) performanceGrade = 'A';
+    else if (pass_percentage >= 80) performanceGrade = 'B';
+    else if (pass_percentage >= 70) performanceGrade = 'C';
 
-  //     const submission = queryRunner.manager.create(ExerciseSubmission, {
-  //       user_id: userId,
-  //       exercise_id,
-  //       submitted_code,
-  //       language,
-  //       status: 'accepted',
-  //       score,
-  //       performance_grade: performanceGrade,
-  //       execution_time_ms,
-  //       memory_used_mb,
-  //       test_cases_passed,
-  //       total_test_cases,
-  //     });
-
-  //     await queryRunner.manager.save(submission);
-
-  //     // 5. Cộng XP (chỉ lần đầu tiên complete)
-  //     if (isFirstTimeComplete) {
-  //       xpEarned = exercise.xp_reward;
-        
-  //       user.total_xp += xpEarned;
-  //       await queryRunner.manager.save(user);
-
-  //       // Tạo XP transaction
-  //       const xpTransaction = queryRunner.manager.create(XpTransaction, {
-  //         user_id: userId,
-  //         xp_amount: xpEarned,
-  //         transaction_type: 'exercise',
-  //         reference_id: exercise_id,
-  //         reference_type: 'exercise',
-  //         description: `Hoàn thành bài tập: ${exercise.exercise_title}`,
-  //       });
-
-  //       await queryRunner.manager.save(xpTransaction);
-  //     }
-
-  //     // 6. Cập nhật lesson progress
-  //     let lessonProgress = await queryRunner.manager.findOne(UserLessonProgress, {
-  //       where: { 
-  //         user_id: userId, 
-  //         lesson_id: exercise.lesson_id 
-  //       },
-  //     });
-
-  //     if (!lessonProgress) {
-  //       lessonProgress = queryRunner.manager.create(UserLessonProgress, {
-  //         user_id: userId,
-  //         lesson_id: exercise.lesson_id,
-  //         started_at: new Date(),
-  //       });
-  //     }
-
-  //     // Đếm số bài tập completed
-  //     const totalExercisesInLesson = await queryRunner.manager.count(Exercise, {
-  //       where: { 
-  //         lesson_id: exercise.lesson_id,
-  //         is_active: true 
-  //       },
-  //     });
-
-  //     const completedExercises = await queryRunner.manager
-  //       .createQueryBuilder(ExerciseSubmission, 'sub')
-  //       .innerJoin(Exercise, 'ex', 'ex.exercise_id = sub.exercise_id')
-  //       .where('sub.user_id = :userId', { userId })
-  //       .andWhere('ex.lesson_id = :lessonId', { lessonId: exercise.lesson_id })
-  //       .andWhere('sub.status = :status', { status: 'accepted' })
-  //       .groupBy('ex.exercise_id')
-  //       .getCount();
-
-  //     lessonProgress.completed_exercises = completedExercises;
-  //     lessonProgress.total_exercises = totalExercisesInLesson;
-  //     lessonProgress.completion_percentage = (completedExercises / totalExercisesInLesson) * 100;
-  //     lessonProgress.last_accessed_at = new Date();
-
-  //     // Check lesson completed
-  //     if (lessonProgress.completed_exercises >= lessonProgress.total_exercises) {
-  //       lessonProgress.is_completed = true;
-  //       lessonProgress.completed_at = new Date();
-  //     }
-
-  //     await queryRunner.manager.save(lessonProgress);
-
-  //     // 7. Gọi Gemini AI để đánh giá code
-  //     const aiFeedback = await this.geminiAIService.evaluateCode(
-  //       submitted_code,
-  //       exercise.problem_description,
-  //       pass_percentage,
-  //     );
-
-  //     // Lưu AI feedback vào submission
-  //     submission.ai_feedback = JSON.stringify(aiFeedback);
-  //     await queryRunner.manager.save(submission);
-
-  //     // Commit transaction
-  //     await queryRunner.commitTransaction();
-
-  //     // 8. Trả về kết quả
-  //     return {
-  //       success: true,
-  //       message: isFirstTimeComplete 
-  //         ? 'Chúc mừng! Bạn đã hoàn thành bài tập lần đầu tiên!' 
-  //         : 'Bài tập đã được hoàn thành trước đó',
-  //       exercise_completed: true,
-  //       xp_earned: xpEarned,
-  //       total_xp: user.total_xp,
-  //       performance_grade: performanceGrade,
-  //       ai_feedback: aiFeedback,
-  //       lesson_progress: {
-  //         completed_exercises: lessonProgress.completed_exercises,
-  //         total_exercises: lessonProgress.total_exercises,
-  //         lesson_completed: lessonProgress.is_completed,
-  //       },
-  //     };
-  //   } catch (error) {
-  //     await queryRunner.rollbackTransaction();
-  //     throw error;
-  //   } finally {
-  //     await queryRunner.release();
-  //   }
-  // }
-
-    async markExerciseCompleted(
-    userId: number,
-    completedDto: MarkExerciseCompletedDto,
-  ): Promise<CompletionResultDto> {
-    const { 
-      exercise_id, 
-      submitted_code, 
-      pass_percentage, 
-      test_cases_passed, 
-      total_test_cases,
+    const submission = queryRunner.manager.create(ExerciseSubmission, {
+      user_id: userId,
+      exercise_id,
+      submitted_code,
+      language,
+      status: 'accepted',
+      score,
+      performance_grade: performanceGrade,
       execution_time_ms,
       memory_used_mb,
-      language
-    } = completedDto;
+      test_cases_passed,
+      total_test_cases,
+    });
 
-    if (pass_percentage < 70) {
-      throw new BadRequestException('Phải đạt tối thiểu 70% để hoàn thành bài tập');
-    }
+    await queryRunner.manager.save(submission);
 
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-
-    try {
-      // 1. Kiểm tra bài tập
-      const exercise = await queryRunner.manager.findOne(Exercise, {
-        where: { exercise_id, is_active: true },
-        relations: ['lesson'],
-      });
-
-      if (!exercise) {
-        throw new NotFoundException('Bài tập không tồn tại');
-      }
-
-      // 2. Kiểm tra user
-      const user = await queryRunner.manager.findOne(User, {
-        where: { user_id: userId },
-      });
-
-      if (!user) {
-        throw new NotFoundException('User không tồn tại');
-      }
-
-      // 3. Kiểm tra đã complete chưa
-      const existingSubmission = await queryRunner.manager.findOne(ExerciseSubmission, {
-        where: { 
-          user_id: userId, 
-          exercise_id,
-          status: 'accepted'
-        },
-      });
-
-      const isFirstTimeComplete = !existingSubmission;
-      let xpEarned = 0;
-
-      // 4. Tạo submission mới
-      const score = Math.round((test_cases_passed / total_test_cases) * exercise.max_score);
-      let performanceGrade = 'C';
+    // 5. Cộng XP (chỉ lần đầu tiên complete)
+    if (isFirstTimeComplete) {
+      xpEarned = exercise.xp_reward;
       
-      if (pass_percentage === 100) performanceGrade = 'A+';
-      else if (pass_percentage >= 90) performanceGrade = 'A';
-      else if (pass_percentage >= 80) performanceGrade = 'B';
-      else if (pass_percentage >= 70) performanceGrade = 'C';
+      user.total_xp += xpEarned;
+      await queryRunner.manager.save(user);
 
-      const submission = queryRunner.manager.create(ExerciseSubmission, {
+      const xpTransaction = queryRunner.manager.create(XpTransaction, {
         user_id: userId,
-        exercise_id,
-        submitted_code,
-        language,
-        status: 'accepted',
-        score,
-        performance_grade: performanceGrade,
-        execution_time_ms,
-        memory_used_mb,
-        test_cases_passed,
-        total_test_cases,
+        xp_amount: xpEarned,
+        transaction_type: 'exercise',
+        reference_id: exercise_id,
+        reference_type: 'exercise',
+        description: `Hoàn thành bài tập: ${exercise.exercise_title}`,
       });
 
-      await queryRunner.manager.save(submission);
-
-      // 5. Cộng XP (chỉ lần đầu tiên complete)
-      if (isFirstTimeComplete) {
-        xpEarned = exercise.xp_reward;
-        
-        user.total_xp += xpEarned;
-        await queryRunner.manager.save(user);
-
-        const xpTransaction = queryRunner.manager.create(XpTransaction, {
-          user_id: userId,
-          xp_amount: xpEarned,
-          transaction_type: 'exercise',
-          reference_id: exercise_id,
-          reference_type: 'exercise',
-          description: `Hoàn thành bài tập: ${exercise.exercise_title}`,
-        });
-
-        await queryRunner.manager.save(xpTransaction);
-      }
-
-      // 6. ✅ Gọi AI để đánh giá code
-      const aiFeedback = await this.geminiAIService.evaluateCode(
-        submitted_code,
-        exercise.problem_description,
-        pass_percentage,
-      );
-
-      submission.ai_feedback = JSON.stringify(aiFeedback);
-      await queryRunner.manager.save(submission);
-
-      await queryRunner.commitTransaction();
-
-      // 7. ✅ CẬP NHẬT LESSON PROGRESS (GỌI SAU KHI COMMIT)
-      console.log('🔄 Updating lesson progress...');
-      await this.userProgressService.updateLessonProgressAfterSubmit(
-        userId,
-        exercise.lesson_id,
-        exercise_id,
-        true, // isAccepted = true
-      );
-      console.log('✅ Lesson progress updated');
-
-      // 8. ✅ Lấy lesson progress sau khi update
-      const lessonProgress = await this.userProgressService.getLessonDetailWithProgress(
-        userId,
-        exercise.lesson_id,
-      );
-
-      // 9. Trả về kết quả
-      return {
-        success: true,
-        message: isFirstTimeComplete 
-          ? 'Chúc mừng! Bạn đã hoàn thành bài tập lần đầu tiên!' 
-          : 'Bài tập đã được hoàn thành trước đó',
-        exercise_completed: true,
-        xp_earned: xpEarned,
-        total_xp: user.total_xp,
-        performance_grade: performanceGrade,
-        ai_feedback: aiFeedback,
-        lesson_progress: {
-          completed_exercises: lessonProgress.completed_exercises,
-          total_exercises: lessonProgress.total_exercises,
-          lesson_completed: lessonProgress.is_completed,
-          completion_percentage: lessonProgress.completion_percentage,
-        },
-      };
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw error;
-    } finally {
-      await queryRunner.release();
+      await queryRunner.manager.save(xpTransaction);
     }
+
+    // 6. Gọi AI để đánh giá code
+    const aiFeedback = await this.geminiAIService.evaluateCode(
+      submitted_code,
+      exercise.problem_description,
+      pass_percentage,
+    );
+
+    submission.ai_feedback = JSON.stringify(aiFeedback);
+    await queryRunner.manager.save(submission);
+
+    await queryRunner.commitTransaction();
+
+    // 7. Cập nhật lesson progress
+    console.log('🔄 Updating lesson progress...');
+    await this.userProgressService.updateLessonProgressAfterSubmit(
+      userId,
+      exercise.lesson_id,
+      exercise_id,
+      true,
+    );
+    console.log('✅ Lesson progress updated');
+
+    // ✅ 8. TẠO THÔNG BÁO TỰ ĐỘNG (THÊM ĐOẠN NÀY)
+    console.log('🔔 Creating notification...');
+    try {
+      const now = new Date();
+      const formattedDate = now.toLocaleString('vi-VN', {
+        weekday: 'long',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      await this.notificationService.create({
+        userId,
+        type: 'achievement',
+        title: isFirstTimeComplete ? '🎉 Hoàn thành bài tập!' : '✅ Cải thiện kết quả!',
+        message: isFirstTimeComplete
+          ? `Chúc mừng! Bạn vừa hoàn thành bài tập "${exercise.exercise_title}" và nhận được ${xpEarned} XP\n📅 ${formattedDate}`
+          : `Bạn đã cải thiện kết quả bài tập "${exercise.exercise_title}" với điểm ${performanceGrade}\n📅 ${formattedDate}`,
+        priority: isFirstTimeComplete ? 'high' : 'medium',
+        actionUrl: `/exercises/${exercise_id}`,
+        metadata: {
+          exercise_id,
+          exercise_title: exercise.exercise_title,
+          xp_earned: xpEarned,
+          performance_grade: performanceGrade,
+          score,
+          is_first_complete: isFirstTimeComplete,
+          completed_at: now.toISOString(),
+        },
+      });
+      console.log('✅ Notification created');
+    } catch (notifError) {
+      // Log lỗi nhưng không fail toàn bộ request
+      console.error('❌ Failed to create notification:', notifError);
+    }
+
+    // 9. Lấy lesson progress sau khi update
+    const lessonProgress = await this.userProgressService.getLessonDetailWithProgress(
+      userId,
+      exercise.lesson_id,
+    );
+
+    // 10. Trả về kết quả
+    return {
+      success: true,
+      message: isFirstTimeComplete 
+        ? 'Chúc mừng! Bạn đã hoàn thành bài tập lần đầu tiên!' 
+        : 'Bài tập đã được hoàn thành trước đó',
+      exercise_completed: true,
+      xp_earned: xpEarned,
+      total_xp: user.total_xp,
+      performance_grade: performanceGrade,
+      ai_feedback: aiFeedback,
+      lesson_progress: {
+        completed_exercises: lessonProgress.completed_exercises,
+        total_exercises: lessonProgress.total_exercises,
+        lesson_completed: lessonProgress.is_completed,
+        completion_percentage: lessonProgress.completion_percentage,
+      },
+    };
+  } catch (error) {
+    await queryRunner.rollbackTransaction();
+    throw error;
+  } finally {
+    await queryRunner.release();
   }
+}
 
   // Lấy lịch sử submit
   async getSubmissionHistory(

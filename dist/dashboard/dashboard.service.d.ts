@@ -1,5 +1,5 @@
 import { Repository } from 'typeorm';
-import { DashboardResponseDto } from './dto/dashboard-response.dto';
+import { DashboardResponseDto, WeeklyProgressDto } from './dto/dashboard-response.dto';
 import { User } from 'src/entities/user.entity';
 import { UserLessonProgress } from 'src/entities/user-lesson-progress.entity';
 import { UserPathProgress } from 'src/entities/user-path-progress.entity';
@@ -30,14 +30,20 @@ export declare class DashboardService {
     constructor(userRepo: Repository<User>, lessonProgressRepo: Repository<UserLessonProgress>, pathProgressRepo: Repository<UserPathProgress>, streakRepo: Repository<UserStreak>, submissionRepo: Repository<ExerciseSubmission>, badgeRepo: Repository<UserBadge>, pathRepo: Repository<LearningPath>, notificationRepo: Repository<Notification>, activityRepo: Repository<UserActivityLog>, challengeRepo: Repository<UserChallenge>, xpRepo: Repository<XpTransaction>, leaderboardRepo: Repository<GlobalLeaderboard>, weeklyLeaderboardRepo: Repository<WeeklyLeaderboard>);
     getDashboard(userId: number): Promise<DashboardResponseDto>;
     private getUserInfo;
+    private calculateLevel;
+    private getXpForLevel;
     private getContinueLearning;
     private getQuickStats;
+    private calculateCurrentStreak;
+    private calculateLongestStreak;
     private getRecommendations;
     private getNotifications;
     private getRecentActivities;
     private getUpcomingChallenges;
     private getDailyGoals;
-    private getWeeklyProgress;
+    getWeeklyProgress(userId: number, period?: 'this_week' | 'last_week'): Promise<WeeklyProgressDto>;
+    private formatDateForDB;
+    private getPeriodRange;
     private getWeekStart;
     private getActivityDescription;
 }

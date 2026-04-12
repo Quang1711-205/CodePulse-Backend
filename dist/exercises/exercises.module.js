@@ -20,6 +20,7 @@ const user_lesson_progress_entity_1 = require("../entities/user-lesson-progress.
 const xp_transactions_entity_1 = require("../entities/xp-transactions.entity");
 const ai_service_1 = require("./ai.service");
 const user_progress_module_1 = require("../user-progress/user-progress.module");
+const notifications_module_1 = require("../notifications/notifications.module");
 let ExercisesModule = class ExercisesModule {
 };
 exports.ExercisesModule = ExercisesModule;
@@ -36,6 +37,7 @@ exports.ExercisesModule = ExercisesModule = __decorate([
                 xp_transactions_entity_1.XpTransaction,
             ]),
             user_progress_module_1.UserProgressModule,
+            notifications_module_1.NotificationModule
         ],
         controllers: [exercises_controller_1.ExercisesController],
         providers: [exercises_service_1.ExercisesService, ai_service_1.GeminiAIService],

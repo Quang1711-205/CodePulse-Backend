@@ -12,6 +12,7 @@ import { UserLessonProgress } from 'src/entities/user-lesson-progress.entity';
 import { XpTransaction } from 'src/entities/xp-transactions.entity';
 import { GeminiAIService } from './ai.service';
 import { UserProgressModule } from 'src/user-progress/user-progress.module';
+import { NotificationModule } from 'src/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { UserProgressModule } from 'src/user-progress/user-progress.module';
       XpTransaction,
     ]),
     UserProgressModule,
+    NotificationModule
   ],
   controllers: [ExercisesController],
   providers: [ExercisesService, GeminiAIService],

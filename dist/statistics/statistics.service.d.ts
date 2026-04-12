@@ -11,7 +11,7 @@ import { ReviewQuizAttempt } from 'src/entities/review-quiz-attempts.entity';
 import { Exercise } from 'src/entities/exercise.entity';
 import { PathSection } from 'src/entities/path-sections.entity';
 import { Lesson } from 'src/entities/lesson.entity';
-import { LearningStatsDto, TimeStatsDto, PerformanceStatsDto, ComparisonStatsDto, WeeklyActivityDto, MonthlyProgressDto } from './dto/statistics.dto';
+import { LearningStatsDto, TimeStatsDto, PerformanceStatsDto, ComparisonStatsDto, WeeklyActivityDto, MonthlyProgressDto, ActivityStatsDto } from './dto/statistics.dto';
 export declare class StatisticsService {
     private readonly userRepo;
     private readonly lessonProgressRepo;
@@ -37,4 +37,11 @@ export declare class StatisticsService {
     private getWeekStart;
     private getDayOfWeek;
     private getMonthName;
+    getActivityStats(userId: number): Promise<ActivityStatsDto>;
+    private calculateStreaks;
+    private getConsecutiveActiveDays;
+    private getPeakActivityTime;
+    private translateDay;
+    private generateHeatmap;
+    private getRecentSubmissions;
 }

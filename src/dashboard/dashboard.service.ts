@@ -12,6 +12,7 @@ import {
   UpcomingChallengeDto,
   DailyGoalDto,
   WeeklyProgressDto,
+  DailyProgressDto
 } from './dto/dashboard-response.dto';
 import { User } from 'src/entities/user.entity';
 import { UserLessonProgress } from 'src/entities/user-lesson-progress.entity';
@@ -103,11 +104,12 @@ export class DashboardService {
   // 1️⃣ USER INFO - ENHANCED
   // =====================================================
   private async getUserInfo(userId: number): Promise<UserInfoDto> {
-    const user = await this.userRepo.findOne({ where: { user_id: userId } });
+    const user = await this.userRepo.findOne({ where: { user_id: userId }, relations: ['learningPath'] });
     
     // Tính level từ XP (giả sử 100 XP = 1 level)
-    const level = Math.floor(user.total_xp / 100);
-    const nextLevelXp = (level + 1) * 100;
+    const level = this.calculateLevel(user.total_xp);
+    const nextLevelXp = this.getXpForLevel(level + 1);
+    const currentLevelXp = this.getXpForLevel(level);
 
     return {
       userId: user.user_id,
@@ -118,9 +120,34 @@ export class DashboardService {
       totalXp: user.total_xp,
       hintPoints: user.hint_points,
       level,
+      currentLevelXp,
       nextLevelXp,
+      xpToNextLevel: nextLevelXp - user.total_xp,
+      progressToNextLevel: ((user.total_xp - currentLevelXp) / (nextLevelXp - currentLevelXp)) * 100,
       memberSince: user.created_at,
     };
+  }
+
+  // ✨ HÀM TÍNH LEVEL TỪ XP (TUYẾN TÍNH)
+  private calculateLevel(xp: number): number {
+    let level = 0;
+    let totalXpNeeded = 0;
+    
+    while (totalXpNeeded <= xp) {
+      level++;
+      totalXpNeeded += level * 50 + 50; // Tăng dần: 100, 150, 200, 250...
+    }
+    
+    return Math.max(1, level - 1);
+  }
+
+  // ✨ HÀM TÍNH XP CẦN THIẾT CHO LEVEL
+  private getXpForLevel(level: number): number {
+    let totalXp = 0;
+    for (let i = 1; i <= level; i++) {
+      totalXp += i * 50 + 50;
+    }
+    return totalXp;
   }
 
   // =====================================================
@@ -233,12 +260,15 @@ export class DashboardService {
       .addSelect('COUNT(*)', 'total')
       .getRawOne();
 
+    const currentStreak = await this.calculateCurrentStreak(userId);
+    const longestStreak = await this.calculateLongestStreak(userId);
+
     return {
       totalLessonsCompleted: totalLessons,
       totalExercisesCompleted: parseInt(totalExercises.count) || 0,
       totalQuizzesCompleted: parseInt(totalQuizzes[0]?.count) || 0,
-      currentStreak: streak?.current_streak_days || 0,
-      longestStreak: streak?.longest_streak_days || 0,
+      currentStreak,
+      longestStreak,
       totalBadges,
       globalRank: rank?.rank_position,
       weeklyXp: weeklyXp?.weekly_xp || 0,
@@ -248,6 +278,70 @@ export class DashboardService {
         ? (submissionStats.accepted / submissionStats.total) * 100
         : 0,
     };
+  }
+
+  // ✨ TÍNH STREAK HIỆN TẠI
+  private async calculateCurrentStreak(userId: number): Promise<number> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    let streak = 0;
+    let currentDate = new Date(today);
+    
+    while (true) {
+      const hasActivity = await this.xpRepo
+        .createQueryBuilder('xp')
+        .where('xp.user_id = :userId', { userId })
+        .andWhere('DATE(xp.created_at) = :date', { 
+          date: currentDate.toISOString().split('T')[0] 
+        })
+        .getCount();
+      
+      if (hasActivity > 0) {
+        streak++;
+        currentDate.setDate(currentDate.getDate() - 1);
+      } else {
+        // Nếu hôm nay chưa có hoạt động, kiểm tra hôm qua
+        if (streak === 0 && currentDate.getTime() === today.getTime()) {
+          currentDate.setDate(currentDate.getDate() - 1);
+          continue;
+        }
+        break;
+      }
+    }
+    
+    return streak;
+  }
+
+  // ✨ TÍNH STREAK DÀI NHẤT
+  private async calculateLongestStreak(userId: number): Promise<number> {
+    const activities = await this.xpRepo
+      .createQueryBuilder('xp')
+      .where('xp.user_id = :userId', { userId })
+      .select('DATE(xp.created_at)', 'activity_date')
+      .groupBy('DATE(xp.created_at)')
+      .orderBy('DATE(xp.created_at)', 'ASC')
+      .getRawMany();
+
+    if (activities.length === 0) return 0;
+
+    let longestStreak = 1;
+    let currentStreak = 1;
+    
+    for (let i = 1; i < activities.length; i++) {
+      const prevDate = new Date(activities[i - 1].activity_date);
+      const currDate = new Date(activities[i].activity_date);
+      const diffDays = Math.floor((currDate.getTime() - prevDate.getTime()) / (1000 * 60 * 60 * 24));
+      
+      if (diffDays === 1) {
+        currentStreak++;
+        longestStreak = Math.max(longestStreak, currentStreak);
+      } else {
+        currentStreak = 1;
+      }
+    }
+    
+    return longestStreak;
   }
 
   // =====================================================
@@ -366,7 +460,7 @@ export class DashboardService {
     const notifications = await this.notificationRepo.find({
       where: { userId, isRead: false },
       order: { createdAt: 'DESC' },
-      take: 5,
+      take: 50,
     });
 
     return notifications.map((n) => ({
@@ -421,8 +515,13 @@ export class DashboardService {
     return challenges.map((uc) => {
       const progress = (uc.progress_value / uc.challenge.requirement_value) * 100;
       const now = new Date();
-      const deadline = uc.challenge.valid_to;
-      const isExpiringSoon = deadline && (deadline.getTime() - now.getTime()) < 86400000 * 3; // 3 days
+      const deadline = uc.challenge.valid_to 
+        ? new Date(uc.challenge.valid_to) 
+        : null;
+        
+      const isExpiringSoon = deadline 
+        ? (deadline.getTime() - now.getTime()) < 86400000 * 3 
+        : false;
 
       return {
         challengeId: uc.challenge.challenge_id,
@@ -481,63 +580,154 @@ export class DashboardService {
 
   // =====================================================
   // 9️⃣ WEEKLY PROGRESS - NEW
-  // =====================================================
-  private async getWeeklyProgress(userId: number): Promise<WeeklyProgressDto> {
-    const weekStart = this.getWeekStart();
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekEnd.getDate() + 6);
+    // =====================================================
+  async getWeeklyProgress(
+    userId: number, 
+    period: 'this_week' | 'last_week' = 'this_week'
+  ): Promise<WeeklyProgressDto> {
+    const { startDate, endDate, days } = this.getPeriodRange(period);
 
-    const dailyData = [];
-    for (let i = 0; i < 7; i++) {
-      const date = new Date(weekStart);
+    const dailyData: DailyProgressDto[] = [];
+    
+    for (let i = 0; i < days; i++) {
+      const date = new Date(startDate);
       date.setDate(date.getDate() + i);
+      
+      // ✅ FIX: Dùng formatDateForDB thay vì toISOString()
+      const dateStr = this.formatDateForDB(date);
 
+      // XP trong ngày
       const dayXp = await this.xpRepo
         .createQueryBuilder('xp')
         .where('xp.user_id = :userId', { userId })
-        .andWhere('DATE(xp.created_at) = :date', { date: date.toISOString().split('T')[0] })
+        .andWhere('DATE(xp.created_at) = :date', { date: dateStr })
         .select('SUM(xp.xp_amount)', 'total')
         .getRawOne();
 
+      // Bài tập hoàn thành
       const dayExercises = await this.submissionRepo
         .createQueryBuilder('es')
         .where('es.user_id = :userId', { userId })
-        .andWhere('DATE(es.submitted_at) = :date', { date: date.toISOString().split('T')[0] })
+        .andWhere('DATE(es.submitted_at) = :date', { date: dateStr })
         .andWhere('es.status = :status', { status: 'accepted' })
         .getCount();
 
+      // Bài học hoàn thành
+      const dayLessons = await this.lessonProgressRepo
+        .createQueryBuilder('ulp')
+        .where('ulp.user_id = :userId', { userId })
+        .andWhere('DATE(ulp.completed_at) = :date', { date: dateStr })
+        .andWhere('ulp.is_completed = true')
+        .getCount();
+
+      // Thời gian học
+      const timeSpent = await this.activityRepo
+        .createQueryBuilder('ual')
+        .where('ual.user_id = :userId', { userId })
+        .andWhere('DATE(ual.created_at) = :date', { date: dateStr })
+        .andWhere('ual.activity_type IN (:...types)', { 
+          types: ['lesson_view', 'exercise_submit'] 
+        })
+        .select('COUNT(*) * 15', 'minutes')
+        .getRawOne();
+
       dailyData.push({
-        date,
+        date, // ✅ Trả về Date object theo local timezone
         xpEarned: parseInt(dayXp?.total) || 0,
         exercisesCompleted: dayExercises,
-        timeSpentMinutes: 0, // TODO: Track from activity logs
+        lessonsCompleted: dayLessons,
+        timeSpentMinutes: parseInt(timeSpent?.minutes) || 0,
       });
     }
 
-    const weeklyXp = dailyData.reduce((sum, d) => sum + d.xpEarned, 0);
+    const totalXp = dailyData.reduce((sum, d) => sum + d.xpEarned, 0);
+    const totalExercises = dailyData.reduce((sum, d) => sum + d.exercisesCompleted, 0);
+    const totalLessons = dailyData.reduce((sum, d) => sum + d.lessonsCompleted, 0);
+    const averageXpPerDay = days > 0 ? totalXp / days : 0;
 
-    const weeklyRank = await this.weeklyLeaderboardRepo.findOne({
+    // Lấy ranking
+    const weekStart = period === 'this_week' 
+      ? this.getWeekStart(0) 
+      : this.getWeekStart(-1);
+      
+    const ranking = await this.weeklyLeaderboardRepo.findOne({
       where: { user_id: userId, week_start_date: weekStart },
       select: ['rank_position'],
     });
 
     return {
-      weekStart,
-      weekEnd,
+      periodStart: startDate,
+      periodEnd: endDate,
       dailyProgress: dailyData,
-      weeklyXp,
-      weeklyRank: weeklyRank?.rank_position,
+      totalXp,
+      totalExercises,
+      totalLessons,
+      averageXpPerDay,
+      weeklyRank: ranking?.rank_position,
+      period,
     };
   }
 
-  // =====================================================
-  // HELPER METHODS
-  // =====================================================
-  private getWeekStart(): Date {
+
+  private formatDateForDB(date: Date): string {
+    // Format YYYY-MM-DD theo local timezone (KHÔNG dùng toISOString())
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  private getPeriodRange(period: 'this_week' | 'last_week'): {
+    startDate: Date;
+    endDate: Date;
+    days: number;
+  } {
+    const days = 7; // 7 ngày (Thứ 2 - Chủ nhật)
+    
+    let startDate: Date;
+    let endDate: Date;
+    
+    if (period === 'this_week') {
+      // Tuần này: Thứ 2 tuần này -> Chủ nhật tuần này
+      startDate = this.getWeekStart(0); // Thứ 2 tuần này
+      endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + 6); // +6 ngày = Chủ nhật
+      endDate.setHours(23, 59, 59, 999); // Cuối ngày Chủ nhật
+    } else {
+      // Tuần trước: Thứ 2 tuần trước -> Chủ nhật tuần trước
+      startDate = this.getWeekStart(-1); // Thứ 2 tuần trước
+      endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + 6);
+      endDate.setHours(23, 59, 59, 999);
+    }
+    
+    return { startDate, endDate, days };
+  }
+
+    // =====================================================
+    // HELPER METHODS
+    // =====================================================
+  private getWeekStart(weeksOffset: number = 0): Date {
+    // Tạo Date object theo múi giờ local (không dùng UTC)
     const now = new Date();
+    
+    // Reset về đầu ngày (00:00:00) theo local time
+    now.setHours(0, 0, 0, 0);
+    
+    // Lấy ngày trong tuần (0 = Chủ nhật, 1 = Thứ 2, ..., 6 = Thứ 7)
     const day = now.getDay();
-    const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-    return new Date(now.setDate(diff));
+    
+    // Tính khoảng cách đến Thứ 2
+    // Nếu Chủ nhật (0) thì lùi 6 ngày, các ngày khác thì lùi (day - 1) ngày
+    const diff = day === 0 ? -6 : 1 - day;
+    
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + diff);
+    
+    // Áp dụng offset tuần (-1 = tuần trước, 0 = tuần này)
+    monday.setDate(monday.getDate() + (weeksOffset * 7));
+    
+    return monday; // Trả về Date theo local timezone
   }
 
   private getActivityDescription(activity: any): string {

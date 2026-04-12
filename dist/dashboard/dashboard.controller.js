@@ -24,6 +24,14 @@ let DashboardController = class DashboardController {
         const userId = req.user.userId;
         return this.dashboardService.getDashboard(userId);
     }
+    async getDashboards(userId) {
+        const userIds = Number(userId);
+        return this.dashboardService.getDashboard(userIds);
+    }
+    async getWeeklyProgress(req, period = 'this_week') {
+        const userId = req.user.userId;
+        return this.dashboardService.getWeeklyProgress(userId, period);
+    }
 };
 exports.DashboardController = DashboardController;
 __decorate([
@@ -33,6 +41,21 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], DashboardController.prototype, "getDashboard", null);
+__decorate([
+    (0, common_1.Get)('/overview'),
+    __param(0, (0, common_1.Query)('userId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], DashboardController.prototype, "getDashboards", null);
+__decorate([
+    (0, common_1.Get)('weekly-progress'),
+    __param(0, (0, common_1.Request)()),
+    __param(1, (0, common_1.Query)('period')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], DashboardController.prototype, "getWeeklyProgress", null);
 exports.DashboardController = DashboardController = __decorate([
     (0, common_1.Controller)('dashboard'),
     (0, common_1.UseGuards)(jwt_auth_guards_1.JwtAuthGuard),

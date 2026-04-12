@@ -86,4 +86,5 @@ export declare class EmotionDashboardController {
     }>;
     private getTopExercises;
     compareSessions(ids: string): Promise<any>;
+    getWeeklyReport(userId: string): Promise<import("../services/emotion-summary.service").WeeklyReport>;
 }

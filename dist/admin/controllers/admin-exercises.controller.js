@@ -45,6 +45,15 @@ let AdminExercisesController = class AdminExercisesController {
     async deleteExercise(id) {
         return this.exercisesService.deleteExercise(id);
     }
+    async getUserSubmittedExercises(userId, page = '1', limit = '50') {
+        return this.exercisesService.getUserSubmittedExercises(userId, +page, +limit);
+    }
+    async getUserExerciseSubmissions(userId, exerciseId, page = '1', limit = '20') {
+        return this.exercisesService.getUserExerciseSubmissions(userId, exerciseId, +page, +limit);
+    }
+    async getSubmissionDetail(submissionId) {
+        return this.exercisesService.getSubmissionDetail(submissionId);
+    }
 };
 exports.AdminExercisesController = AdminExercisesController;
 __decorate([
@@ -110,6 +119,32 @@ __decorate([
     __metadata("design:paramtypes", [Number]),
     __metadata("design:returntype", Promise)
 ], AdminExercisesController.prototype, "deleteExercise", null);
+__decorate([
+    (0, common_1.Get)('users/:userId/submissions'),
+    __param(0, (0, common_1.Param)('userId', common_1.ParseIntPipe)),
+    __param(1, (0, common_1.Query)('page')),
+    __param(2, (0, common_1.Query)('limit')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, String, String]),
+    __metadata("design:returntype", Promise)
+], AdminExercisesController.prototype, "getUserSubmittedExercises", null);
+__decorate([
+    (0, common_1.Get)('users/:userId/exercises/:exerciseId/submissions'),
+    __param(0, (0, common_1.Param)('userId', common_1.ParseIntPipe)),
+    __param(1, (0, common_1.Param)('exerciseId', common_1.ParseIntPipe)),
+    __param(2, (0, common_1.Query)('page')),
+    __param(3, (0, common_1.Query)('limit')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, Number, String, String]),
+    __metadata("design:returntype", Promise)
+], AdminExercisesController.prototype, "getUserExerciseSubmissions", null);
+__decorate([
+    (0, common_1.Get)('submissions/:submissionId'),
+    __param(0, (0, common_1.Param)('submissionId', common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], AdminExercisesController.prototype, "getSubmissionDetail", null);
 exports.AdminExercisesController = AdminExercisesController = __decorate([
     (0, common_1.Controller)('/admin/exercises'),
     (0, common_1.UseGuards)(jwt_auth_guards_1.JwtAuthGuard, admin_guard_1.AdminGuard),

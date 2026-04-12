@@ -74,4 +74,71 @@ export class AdminExercisesController {
   async deleteExercise(@Param('id', ParseIntPipe) id: number) {
     return this.exercisesService.deleteExercise(id);
   }
+
+  // @Get('users/:userId/submissions')
+  // async getUserSubmittedExercises(
+  //   @Param('userId', ParseIntPipe) userId: number,
+  //   @Query('page') page: number = 1,
+  //   @Query('limit') limit: number = 50,
+  // ) {
+  //   return this.exercisesService.getUserSubmittedExercises(userId, page, limit);
+  // }
+
+  // /**
+  //  * GET /admin/exercises/users/:userId/exercises/:exerciseId/submissions
+  //  * Lấy tất cả submissions của user cho một bài tập cụ thể
+  //  */
+  // @Get('users/:userId/exercises/:exerciseId/submissions')
+  // async getUserExerciseSubmissions(
+  //   @Param('userId', ParseIntPipe) userId: number,
+  //   @Param('exerciseId', ParseIntPipe) exerciseId: number,
+  //   @Query('page') page: number = 1,
+  //   @Query('limit') limit: number = 20,
+  // ) {
+  //   return this.exercisesService.getUserExerciseSubmissions(
+  //     userId,
+  //     exerciseId,
+  //     page,
+  //     limit,
+  //   );
+  // }
+
+  @Get('users/:userId/submissions')
+  async getUserSubmittedExercises(
+    @Param('userId', ParseIntPipe) userId: number,
+    @Query('page') page: string = '1',
+    @Query('limit') limit: string = '50',
+  ) {
+    return this.exercisesService.getUserSubmittedExercises(userId, +page, +limit);
+  }
+
+  /**
+   * GET /admin/exercises/users/:userId/exercises/:exerciseId/submissions
+   * Lấy tất cả submissions của user cho một bài tập cụ thể
+   */
+  @Get('users/:userId/exercises/:exerciseId/submissions')
+  async getUserExerciseSubmissions(
+    @Param('userId', ParseIntPipe) userId: number,
+    @Param('exerciseId', ParseIntPipe) exerciseId: number,
+    @Query('page') page: string = '1',
+    @Query('limit') limit: string = '20',
+  ) {
+    return this.exercisesService.getUserExerciseSubmissions(
+      userId,
+      exerciseId,
+      +page,
+      +limit,
+    );
+  }
+
+  /**
+   * GET /admin/exercises/submissions/:submissionId
+   * Lấy chi tiết một submission
+   */
+  @Get('submissions/:submissionId')
+  async getSubmissionDetail(
+    @Param('submissionId', ParseIntPipe) submissionId: number,
+  ) {
+    return this.exercisesService.getSubmissionDetail(submissionId);
+  }
 }

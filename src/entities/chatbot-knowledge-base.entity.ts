@@ -1,9 +1,11 @@
 // src/entities/chatbot-knowledge-base.entity.ts
 import { Entity, PrimaryGeneratedColumn, Column, Index, ManyToOne, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { JoinColumn } from 'typeorm';
 
 import { Lesson } from './lesson.entity';
 import { Exercise } from './exercise.entity';
 import { PathSection } from './path-sections.entity';
+
 
 @Entity('chatbot_knowledge_base')
 @Index('idx_keywords', ['question_keywords'], { fulltext: true })
@@ -88,11 +90,14 @@ export class ChatbotKnowledgeBase {
 
   // Relations
   @ManyToOne(() => Lesson, lesson => lesson.knowledge_bases, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'related_lesson_id' })
   related_lesson: Lesson;
 
   @ManyToOne(() => Exercise, exercise => exercise.knowledge_bases, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'related_exercise_id' })
   related_exercise: Exercise;
 
   @ManyToOne(() => PathSection, section => section.knowledge_bases, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'related_section_id' })
   related_section: PathSection;
 }

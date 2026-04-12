@@ -9,6 +9,20 @@ export declare class ExerciseProgressDto {
     best_score: number;
     total_attempts: number;
     status?: 'not_started' | 'in_progress' | 'completed';
+    best_submission?: {
+        submission_id: number;
+        submitted_code: string;
+        language: string;
+        status: string;
+        score: number;
+        performance_grade: string | null;
+        execution_time_ms: number | null;
+        memory_used_mb: number | null;
+        test_cases_passed: number;
+        total_test_cases: number;
+        ai_feedback: string | null;
+        submitted_at: Date;
+    } | null;
 }
 export declare class LessonDetailProgressDto {
     lesson_id: number;

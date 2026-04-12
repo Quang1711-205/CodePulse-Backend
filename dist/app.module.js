@@ -27,6 +27,12 @@ const serve_static_1 = require("@nestjs/serve-static");
 const path_1 = require("path");
 const ai_chat_module_1 = require("./ai-chat/ai-chat.module");
 const admin_module_1 = require("./admin/admin.module");
+const payment_module_1 = require("./payment/payment.module");
+const onboarding_module_1 = require("./onboarding/onboarding.module");
+const placement_module_1 = require("./placement/placement.module");
+const learning_path_module_1 = require("./learning-path-premium/learning-path.module");
+const lesson_module_1 = require("./premium/lesson/lesson.module");
+const free_practice_module_1 = require("./premium/free-practice/free-practice.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -41,6 +47,18 @@ exports.AppModule = AppModule = __decorate([
                 username: process.env.DB_USERNAME || 'root',
                 password: process.env.DB_PASSWORD || '123456',
                 database: process.env.DB_DATABASE || 'learn_code',
+                entities: [__dirname + '/**/*.entity{.ts,.js}'],
+                synchronize: false,
+                logging: true,
+            }),
+            typeorm_1.TypeOrmModule.forRoot({
+                name: 'premium',
+                type: 'mysql',
+                host: process.env.DB_PREMIUM_HOST || 'localhost',
+                port: parseInt(process.env.DB_PREMIUM_PORT) || 3306,
+                username: process.env.DB_PREMIUM_USERNAME || 'root',
+                password: process.env.DB_PREMIUM_PASSWORD || '123456',
+                database: process.env.DB_PREMIUM_DATABASE || 'learn_code_premium',
                 entities: [__dirname + '/**/*.entity{.ts,.js}'],
                 synchronize: false,
                 logging: true,
@@ -76,6 +94,12 @@ exports.AppModule = AppModule = __decorate([
             recommendations_module_1.RecommendationsModule,
             ai_chat_module_1.AiChatModule,
             admin_module_1.AdminModule,
+            payment_module_1.PaymentModule,
+            onboarding_module_1.OnboardingModule,
+            placement_module_1.PlacementModule,
+            learning_path_module_1.LearningPathPremiumModule,
+            lesson_module_1.LessonModule,
+            free_practice_module_1.FreePracticeModule,
         ],
     })
 ], AppModule);

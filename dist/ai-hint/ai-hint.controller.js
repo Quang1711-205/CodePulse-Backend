@@ -23,24 +23,21 @@ let AIHintController = class AIHintController {
         this.aiHintService = aiHintService;
         this.exerciseRepository = exerciseRepository;
     }
-    async generateHint(exerciseId, currentCode, language) {
-        console.log('📥 Received hint request:', { exerciseId, language });
+    async generateHint(exerciseId, currentCode, language, errorContext) {
+        console.log('📥 Received hint request:', {
+            exerciseId,
+            language,
+            has_error_context: !!errorContext,
+        });
         const exercise = await this.exerciseRepository.findOne({
-            where: {
-                exercise_id: exerciseId,
-                is_active: true
-            },
+            where: { exercise_id: exerciseId, is_active: true },
         });
         if (!exercise) {
-            console.error('❌ Exercise not found:', exerciseId);
             throw new common_1.HttpException('Không tìm thấy bài tập', common_1.HttpStatus.NOT_FOUND);
         }
         console.log('✅ Exercise found:', exercise.exercise_title);
-        const hint = await this.aiHintService.generateNextStepsHint(exercise, currentCode, language);
-        return {
-            success: true,
-            data: hint,
-        };
+        const hint = await this.aiHintService.generateNextStepsHint(exercise, currentCode, language, errorContext);
+        return { success: true, data: hint };
     }
 };
 exports.AIHintController = AIHintController;
@@ -49,8 +46,9 @@ __decorate([
     __param(0, (0, common_1.Body)('exerciseId')),
     __param(1, (0, common_1.Body)('currentCode')),
     __param(2, (0, common_1.Body)('language')),
+    __param(3, (0, common_1.Body)('error_context')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Number, String, String]),
+    __metadata("design:paramtypes", [Number, String, String, Object]),
     __metadata("design:returntype", Promise)
 ], AIHintController.prototype, "generateHint", null);
 exports.AIHintController = AIHintController = __decorate([

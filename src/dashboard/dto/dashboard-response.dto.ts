@@ -6,9 +6,12 @@ export class UserInfoDto {
   email: string;
   totalXp: number;
   hintPoints: number;
-  level: number; // Tính từ XP
+  level: number; 
   nextLevelXp: number;
   memberSince: Date;
+  currentLevelXp: number;
+  xpToNextLevel: number;
+  progressToNextLevel: number; // 0-100 %
 }
 
 export class ContinueLearningDto {
@@ -99,19 +102,6 @@ export class DailyGoalDto {
   xpReward: number;
 }
 
-export class WeeklyProgressDto {
-  weekStart: Date;
-  weekEnd: Date;
-  dailyProgress: Array<{
-    date: Date;
-    xpEarned: number;
-    exercisesCompleted: number;
-    timeSpentMinutes: number;
-  }>;
-  weeklyXp: number;
-  weeklyRank?: number;
-}
-
 export class DashboardResponseDto {
   userInfo: UserInfoDto;
   continueLearning: ContinueLearningDto | null;
@@ -122,4 +112,28 @@ export class DashboardResponseDto {
   upcomingChallenges: UpcomingChallengeDto[];
   dailyGoals: DailyGoalDto[];
   weeklyProgress: WeeklyProgressDto;
+}
+
+export class WeeklyProgressFilterDto {
+  period: 'this_week' | 'last_week';
+}
+
+export class DailyProgressDto {
+  date: Date;
+  xpEarned: number;
+  exercisesCompleted: number;
+  timeSpentMinutes: number;
+  lessonsCompleted: number; // ← THÊM
+}
+
+export class WeeklyProgressDto {
+  periodStart: Date;
+  periodEnd: Date;
+  dailyProgress: DailyProgressDto[];
+  totalXp: number;
+  totalExercises: number;
+  totalLessons: number; // ← THÊM
+  averageXpPerDay: number;
+  weeklyRank?: number;
+  period: 'this_week' | 'last_week';
 }

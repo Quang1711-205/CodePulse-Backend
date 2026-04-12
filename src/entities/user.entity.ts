@@ -72,6 +72,9 @@ export class User {
   @Column({ type: 'int', default: 0 })
   current_streak: number;
 
+  @Column({ type: 'int', nullable: true })
+  learning_path_id: number;  
+
   // Relations
   @OneToMany(() => Exercise, exercise => exercise.user)
   exercises: Exercise[];

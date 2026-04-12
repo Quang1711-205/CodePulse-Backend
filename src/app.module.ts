@@ -19,6 +19,12 @@ import { join } from 'path';
 import { AiChatModule } from './ai-chat/ai-chat.module';
 import { AdminModule } from './admin/admin.module';
 import { Admin } from 'typeorm';
+import { PaymentModule } from './payment/payment.module';
+import { OnboardingModule } from './onboarding/onboarding.module';
+import { PlacementModule } from './placement/placement.module';
+import { LearningPathPremiumModule } from './learning-path-premium/learning-path.module';
+import { LessonModule } from './premium/lesson/lesson.module';
+import { FreePracticeModule } from './premium/free-practice/free-practice.module';
 
 @Module({
   imports: [
@@ -30,6 +36,19 @@ import { Admin } from 'typeorm';
       username: process.env.DB_USERNAME || 'root',
       password: process.env.DB_PASSWORD || '123456',
       database: process.env.DB_DATABASE || 'learn_code',
+      entities: [__dirname + '/**/*.entity{.ts,.js}'],
+      synchronize: false,
+      logging: true,
+    }),
+
+    TypeOrmModule.forRoot({
+      name: 'premium', 
+      type: 'mysql',
+      host: process.env.DB_PREMIUM_HOST || 'localhost',
+      port: parseInt(process.env.DB_PREMIUM_PORT) || 3306,
+      username: process.env.DB_PREMIUM_USERNAME || 'root',
+      password: process.env.DB_PREMIUM_PASSWORD || '123456',
+      database: process.env.DB_PREMIUM_DATABASE || 'learn_code_premium',
       entities: [__dirname + '/**/*.entity{.ts,.js}'],
       synchronize: false,
       logging: true,
@@ -70,6 +89,12 @@ import { Admin } from 'typeorm';
     RecommendationsModule,
     AiChatModule,
     AdminModule,
+    PaymentModule,
+    OnboardingModule,
+    PlacementModule,
+    LearningPathPremiumModule,
+    LessonModule,
+    FreePracticeModule,
   ],
 })
 export class AppModule {}

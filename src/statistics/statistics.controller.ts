@@ -19,6 +19,12 @@ export class StatisticsController {
     return this.statisticsService.getTimeStats(userId);
   }
 
+  @Get('activity')
+  getActivityStats(@Req() req) {
+    const userId = req.user.userId;
+    return this.statisticsService.getActivityStats(userId);
+  }
+
   @Get('performance')
   getPerformanceStats(@Req() req) {
     const userId = req.user.userId;

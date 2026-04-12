@@ -17,12 +17,18 @@ const emotion_snapshot_service_1 = require("./emotion-snapshot.service");
 const emotion_summary_service_1 = require("./emotion-summary.service");
 const emotion_ai_service_1 = require("./emotion-ai.service");
 const emotion_session_entity_1 = require("../entities/emotion-session.entity");
+const Alert_detection_service_1 = require("./Alert_detection.service");
+const Risk_profile_service_1 = require("./Risk-profile.service");
+const Intervention_service_1 = require("./Intervention.service");
 let EmotionAnalyticsService = EmotionAnalyticsService_1 = class EmotionAnalyticsService {
-    constructor(sessionService, snapshotService, summaryService, aiService) {
+    constructor(sessionService, snapshotService, summaryService, aiService, alertDetectionService, riskProfileService, interventionService) {
         this.sessionService = sessionService;
         this.snapshotService = snapshotService;
         this.summaryService = summaryService;
         this.aiService = aiService;
+        this.alertDetectionService = alertDetectionService;
+        this.riskProfileService = riskProfileService;
+        this.interventionService = interventionService;
         this.logger = new common_1.Logger(EmotionAnalyticsService_1.name);
     }
     async startSession(input) {
@@ -135,57 +141,120 @@ let EmotionAnalyticsService = EmotionAnalyticsService_1 = class EmotionAnalytics
         }
     }
     async endSessionAndSummarize(sessionId) {
-        this.logger.log(`🏁 Ending session ${sessionId} and generating summary`);
+        this.logger.log(`🏁 [SYNC MODE] Ending session ${sessionId} with full synchronization`);
         try {
             const session = await this.sessionService.getSession(sessionId);
             if (session.status !== emotion_session_entity_1.SessionStatus.ACTIVE) {
                 this.logger.warn(`⚠️ Session ${sessionId} already ended (status: ${session.status})`);
                 const summary = await this.summaryService.getSummary(sessionId);
                 if (summary) {
-                    return {
-                        success: true,
-                        message: 'Session already completed',
-                        session: {
-                            id: session.id,
-                            userId: session.userId,
-                            exerciseId: session.exerciseId,
-                            status: session.status,
-                            startedAt: session.startedAt,
-                            endedAt: session.endedAt,
-                            durationSeconds: session.durationSeconds,
-                            totalSnapshots: session.totalSnapshots,
-                        },
-                        summary: {
-                            dominantEmotion: summary.dominantEmotion,
-                            emotionDistribution: summary.emotionDistribution,
-                            mentalHealthScore: summary.mentalHealthScore,
-                            focusScore: summary.focusScore,
-                            stressScore: summary.stressScore,
-                            flowTimeSeconds: summary.flowTimeSeconds,
-                            avgConfidence: Number(summary.avgConfidence),
-                            avgStability: Number(summary.avgStability),
-                            emotionChanges: summary.emotionChanges,
-                            emotionalVolatility: Number(summary.emotionalVolatility),
-                            peakMoments: summary.peakMoments,
-                            struggleMoments: summary.struggleMoments,
-                            suggestions: summary.suggestions,
-                            analysisQuality: summary.analysisQuality,
-                        },
-                    };
+                    return this.buildCompleteResponse(sessionId);
                 }
                 throw new common_1.BadRequestException(`Session already ${session.status.toLowerCase()}`);
             }
             const snapshots = await this.snapshotService.getSessionSnapshots(sessionId);
             if (snapshots.length === 0) {
-                this.logger.warn(`⚠️ Session ${sessionId} has no snapshots`);
-                await this.sessionService.markSessionError(sessionId, 'No emotion data captured - session too short');
-                throw new common_1.BadRequestException('Cannot end session: No emotion snapshots recorded. Session was too short or emotion tracking failed.');
+                this.logger.warn(`⚠️ Session ${sessionId} has no snapshots - creating minimal summary`);
+                const completedSession = await this.sessionService.completeSession(sessionId);
+                const minimalSummary = {
+                    dominantEmotion: 'neutral',
+                    emotionDistribution: { negative: 0, neutral: 100, positive: 0 },
+                    mentalHealthScore: 50,
+                    focusScore: 50,
+                    stressScore: 50,
+                    flowTimeSeconds: 0,
+                    positiveTimeSeconds: 0,
+                    neutralTimeSeconds: completedSession.durationSeconds || 0,
+                    negativeTimeSeconds: 0,
+                    avgConfidence: 0,
+                    avgStability: 0,
+                    emotionChanges: 0,
+                    emotionalVolatility: 0,
+                    peakMoments: [],
+                    struggleMoments: [],
+                    suggestions: ['Session quá ngắn - không đủ dữ liệu để phân tích.'],
+                    analysisQuality: 'insufficient_data',
+                };
+                return {
+                    success: true,
+                    message: 'Session ended without emotion data',
+                    session: {
+                        id: completedSession.id,
+                        userId: completedSession.userId,
+                        exerciseId: completedSession.exerciseId,
+                        status: completedSession.status,
+                        startedAt: completedSession.startedAt,
+                        endedAt: completedSession.endedAt,
+                        durationSeconds: completedSession.durationSeconds,
+                        totalSnapshots: 0,
+                    },
+                    summary: minimalSummary,
+                    alerts: {
+                        total: 0,
+                        session: { count: 0, items: [] },
+                        pattern: { count: 0, items: [] }
+                    },
+                    riskProfile: null,
+                    interventions: { count: 0, items: [] },
+                };
             }
+            this.logger.log(`📝 Step 1/6: Completing session ${sessionId}`);
             const completedSession = await this.sessionService.completeSession(sessionId);
+            this.logger.log(`📊 Step 2/6: Generating summary`);
             const summary = await this.summaryService.generateSummary(sessionId);
-            this.logger.log(`✅ Session ${sessionId} completed with ${snapshots.length} snapshots`);
+            this.logger.log(`🔍 Step 3/6: Running session alert detection`);
+            const sessionAlerts = await this.alertDetectionService.analyzeSessionCompletion(sessionId);
+            this.logger.log(`✅ Detected ${sessionAlerts.length} session alerts`);
+            this.logger.log(`📈 Step 4/6: Calculating risk profile for user ${completedSession.userId}`);
+            let riskProfile = null;
+            try {
+                riskProfile = await this.riskProfileService.calculateRiskProfile(completedSession.userId);
+                this.logger.log(`✅ Risk profile calculated: ${riskProfile.overallRiskLevel} (${riskProfile.riskScore.toFixed(1)})`);
+            }
+            catch (error) {
+                this.logger.error(`⚠️ Risk profile calculation failed: ${error.message}`);
+                riskProfile = {
+                    overallRiskLevel: 'unknown',
+                    riskScore: 0,
+                    interventionNeeded: false,
+                    activeRecommendations: ['Không thể tính toán risk profile - dữ liệu không đủ'],
+                };
+            }
+            this.logger.log(`🔍 Step 5/6: Running pattern analysis for user ${completedSession.userId}`);
+            let patternAlerts = [];
+            try {
+                patternAlerts = await this.alertDetectionService.runPatternAnalysis(completedSession.userId);
+                this.logger.log(`✅ Detected ${patternAlerts.length} pattern alerts`);
+            }
+            catch (error) {
+                this.logger.error(`⚠️ Pattern analysis failed: ${error.message}`);
+                patternAlerts = [];
+            }
+            this.logger.log(`💡 Step 6/6: Creating interventions for all critical alerts`);
+            const allAlerts = [...sessionAlerts, ...patternAlerts];
+            const criticalAlerts = allAlerts.filter((a) => a.severity === 'critical' || a.severity === 'warning');
+            const interventions = [];
+            for (const alert of criticalAlerts) {
+                try {
+                    const intervention = await this.interventionService.createInterventionFromAlert(alert);
+                    interventions.push(intervention);
+                }
+                catch (error) {
+                    this.logger.error(`⚠️ Failed to create intervention for alert ${alert.id}: ${error.message}`);
+                }
+            }
+            this.logger.log(`✅ Created ${interventions.length} interventions`);
+            this.logger.log(`✅ [SYNC COMPLETE] Session ${sessionId}:
+         - Snapshots: ${snapshots.length}
+         - Session Alerts: ${sessionAlerts.length}
+         - Pattern Alerts: ${patternAlerts.length}
+         - Total Alerts: ${allAlerts.length}
+         - Interventions: ${interventions.length}
+         - Risk Level: ${riskProfile.overallRiskLevel}
+         - Risk Score: ${typeof riskProfile.riskScore === 'number' ? riskProfile.riskScore.toFixed(1) : 'N/A'}`);
             return {
                 success: true,
+                message: 'Session ended with full synchronization',
                 session: {
                     id: completedSession.id,
                     userId: completedSession.userId,
@@ -203,6 +272,9 @@ let EmotionAnalyticsService = EmotionAnalyticsService_1 = class EmotionAnalytics
                     focusScore: summary.focusScore,
                     stressScore: summary.stressScore,
                     flowTimeSeconds: summary.flowTimeSeconds,
+                    positiveTimeSeconds: summary.positiveTimeSeconds,
+                    neutralTimeSeconds: summary.neutralTimeSeconds,
+                    negativeTimeSeconds: summary.negativeTimeSeconds,
                     avgConfidence: Number(summary.avgConfidence),
                     avgStability: Number(summary.avgStability),
                     emotionChanges: summary.emotionChanges,
@@ -212,10 +284,72 @@ let EmotionAnalyticsService = EmotionAnalyticsService_1 = class EmotionAnalytics
                     suggestions: summary.suggestions,
                     analysisQuality: summary.analysisQuality,
                 },
+                alerts: {
+                    total: allAlerts.length,
+                    session: {
+                        count: sessionAlerts.length,
+                        critical: sessionAlerts.filter((a) => a.severity === 'critical').length,
+                        warning: sessionAlerts.filter((a) => a.severity === 'warning').length,
+                        items: sessionAlerts.map((a) => ({
+                            id: a.id,
+                            type: a.alertType,
+                            severity: a.severity,
+                            message: a.message,
+                            riskScore: a.riskScore,
+                            detectedAt: a.detectedAt,
+                            recommendations: a.recommendations,
+                        })),
+                    },
+                    pattern: {
+                        count: patternAlerts.length,
+                        critical: patternAlerts.filter((a) => a.severity === 'critical').length,
+                        warning: patternAlerts.filter((a) => a.severity === 'warning').length,
+                        items: patternAlerts.map((a) => ({
+                            id: a.id,
+                            type: a.alertType,
+                            severity: a.severity,
+                            message: a.message,
+                            riskScore: a.riskScore,
+                            detectedAt: a.detectedAt,
+                            recommendations: a.recommendations,
+                        })),
+                    },
+                },
+                riskProfile: {
+                    level: riskProfile.overallRiskLevel,
+                    score: typeof riskProfile.riskScore === 'number'
+                        ? Number(riskProfile.riskScore.toFixed(1))
+                        : 0,
+                    components: riskProfile.stressRisk ? {
+                        stress: Number(riskProfile.stressRisk.toFixed(1)),
+                        burnout: Number(riskProfile.burnoutRisk.toFixed(1)),
+                        engagement: Number(riskProfile.engagementRisk.toFixed(1)),
+                        stability: Number(riskProfile.stabilityRisk.toFixed(1)),
+                    } : null,
+                    trends: riskProfile.mentalHealthTrend7d !== undefined ? {
+                        mentalHealth7d: Number(riskProfile.mentalHealthTrend7d.toFixed(1)),
+                        mentalHealth30d: Number(riskProfile.mentalHealthTrend30d.toFixed(1)),
+                        focus7d: Number(riskProfile.focusTrend7d.toFixed(1)),
+                        stress7d: Number(riskProfile.stressTrend7d.toFixed(1)),
+                    } : null,
+                    interventionNeeded: riskProfile.interventionNeeded,
+                    recommendations: riskProfile.activeRecommendations,
+                },
+                interventions: {
+                    count: interventions.length,
+                    items: interventions.map((i) => ({
+                        id: i.id,
+                        alertId: i.alertId,
+                        type: i.interventionType,
+                        message: i.message,
+                        status: i.status,
+                        createdAt: i.createdAt,
+                    })),
+                },
             };
         }
         catch (error) {
-            this.logger.error(`Failed to end session: ${error.message}`);
+            this.logger.error(`❌ Failed to end session: ${error.message}`);
             try {
                 const session = await this.sessionService.getSession(sessionId);
                 if (session.status === emotion_session_entity_1.SessionStatus.ACTIVE) {
@@ -227,6 +361,81 @@ let EmotionAnalyticsService = EmotionAnalyticsService_1 = class EmotionAnalytics
             }
             throw error;
         }
+    }
+    async buildCompleteResponse(sessionId) {
+        const session = await this.sessionService.getSession(sessionId);
+        const summary = await this.summaryService.getSummary(sessionId);
+        const sessionAlerts = await this.alertDetectionService.getUserActiveAlerts(session.userId);
+        const sessionSpecificAlerts = sessionAlerts.filter(a => a.sessionId === sessionId);
+        const patternAlerts = sessionAlerts.filter(a => !a.sessionId);
+        const riskProfile = await this.riskProfileService.getUserRiskProfile(session.userId);
+        const interventions = await this.interventionService.getUserInterventions(session.userId, 10);
+        return {
+            success: true,
+            message: 'Session data retrieved',
+            session: {
+                id: session.id,
+                userId: session.userId,
+                exerciseId: session.exerciseId,
+                status: session.status,
+                startedAt: session.startedAt,
+                endedAt: session.endedAt,
+                durationSeconds: session.durationSeconds,
+                totalSnapshots: session.totalSnapshots,
+            },
+            summary: summary ? {
+                dominantEmotion: summary.dominantEmotion,
+                emotionDistribution: summary.emotionDistribution,
+                mentalHealthScore: summary.mentalHealthScore,
+                focusScore: summary.focusScore,
+                stressScore: summary.stressScore,
+                flowTimeSeconds: summary.flowTimeSeconds,
+                avgConfidence: Number(summary.avgConfidence),
+                avgStability: Number(summary.avgStability),
+                emotionChanges: summary.emotionChanges,
+                emotionalVolatility: Number(summary.emotionalVolatility),
+                suggestions: summary.suggestions,
+                analysisQuality: summary.analysisQuality,
+            } : null,
+            alerts: {
+                total: sessionAlerts.length,
+                session: {
+                    count: sessionSpecificAlerts.length,
+                    items: sessionSpecificAlerts.map(a => ({
+                        id: a.id,
+                        type: a.alertType,
+                        severity: a.severity,
+                        message: a.message,
+                        riskScore: a.riskScore,
+                    })),
+                },
+                pattern: {
+                    count: patternAlerts.length,
+                    items: patternAlerts.map(a => ({
+                        id: a.id,
+                        type: a.alertType,
+                        severity: a.severity,
+                        message: a.message,
+                        riskScore: a.riskScore,
+                    })),
+                },
+            },
+            riskProfile: riskProfile ? {
+                level: riskProfile.overallRiskLevel,
+                score: Number(riskProfile.riskScore),
+                interventionNeeded: riskProfile.interventionNeeded,
+                recommendations: riskProfile.activeRecommendations,
+            } : null,
+            interventions: {
+                count: interventions.length,
+                items: interventions.map(i => ({
+                    id: i.id,
+                    type: i.interventionType,
+                    message: i.message,
+                    status: i.status,
+                })),
+            },
+        };
     }
     async getSessionDetail(sessionId) {
         const session = await this.sessionService.getSession(sessionId);
@@ -290,9 +499,7 @@ let EmotionAnalyticsService = EmotionAnalyticsService_1 = class EmotionAnalytics
                 recentSessions: [],
             };
         }
-        const summaries = sessions
-            .map((s) => s.summary)
-            .filter((s) => s != null);
+        const summaries = sessions.map((s) => s.summary).filter((s) => s != null);
         const avgMentalHealth = summaries.reduce((sum, s) => sum + s.mentalHealthScore, 0) /
             summaries.length;
         const avgFocus = summaries.reduce((sum, s) => sum + s.focusScore, 0) / summaries.length;
@@ -368,7 +575,6 @@ let EmotionAnalyticsService = EmotionAnalyticsService_1 = class EmotionAnalytics
                 id: s.id,
                 emotion: s.emotion,
                 emotionVi: s.emotionVi,
-                emoji: '😊',
                 confidence: Number(s.confidence),
                 stability: Number(s.stability),
                 strength: s.strength,
@@ -416,6 +622,9 @@ exports.EmotionAnalyticsService = EmotionAnalyticsService = EmotionAnalyticsServ
     __metadata("design:paramtypes", [emotion_session_service_1.EmotionSessionService,
         emotion_snapshot_service_1.EmotionSnapshotService,
         emotion_summary_service_1.EmotionSummaryService,
-        emotion_ai_service_1.EmotionAiService])
+        emotion_ai_service_1.EmotionAiService,
+        Alert_detection_service_1.AlertDetectionService,
+        Risk_profile_service_1.RiskProfileService,
+        Intervention_service_1.InterventionService])
 ], EmotionAnalyticsService);
 //# sourceMappingURL=emotion-analytics.service.js.map

@@ -114,3 +114,45 @@ export declare class MonthlyProgressDto {
         exercisesGrowth: number;
     };
 }
+export declare class ActivityStatsDto {
+    totalSessions: number;
+    activeDaysTotal: number;
+    activeDaysThisWeek: number;
+    activeDaysThisMonth: number;
+    currentStreak: number;
+    longestStreak: number;
+    lastActivityDate: Date;
+    mostActiveDay: string;
+    mostActiveHour: number;
+    peakActivityTime: string;
+    avgSubmissionsPerDay: number;
+    avgSubmissionsPerSession: number;
+    mostProductiveDay: {
+        date: Date;
+        submissions: number;
+        xpEarned: number;
+    };
+    consecutiveActiveDays: number;
+    weekendActivity: number;
+    weekdayActivity: number;
+    heatmap: Array<{
+        week: number;
+        day: number;
+        count: number;
+    }>;
+    peakHours: Array<{
+        hour: string;
+        value: number;
+    }>;
+    activeDaysDist: Array<{
+        name: string;
+        value: number;
+    }>;
+    recentSubmissions: Array<{
+        date: string;
+        exercises: number;
+        lessons: number;
+        xp: number;
+        status: 'best' | 'hot' | 'normal' | 'low';
+    }>;
+}

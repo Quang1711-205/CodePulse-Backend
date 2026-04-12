@@ -4,5 +4,10 @@ export declare class AIHintService {
     private readonly apiKey;
     private readonly apiUrl;
     constructor(configService: ConfigService);
-    generateNextStepsHint(exercise: any, currentCode: string, language: string): Promise<any>;
+    generateNextStepsHint(exercise: any, currentCode: string, language: string, errorContext?: {
+        raw_error: string;
+        ai_explanation: string | null;
+    }): Promise<any>;
+    private extractHintManually;
+    private getFallbackHint;
 }

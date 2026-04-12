@@ -27,6 +27,10 @@ let EmotionSnapshotService = EmotionSnapshotService_1 = class EmotionSnapshotSer
     }
     async createSnapshot(dto) {
         const { sessionId, aiResult, bufferSize } = dto;
+        const isReliable = this.validateAiResult(aiResult);
+        if (!isReliable) {
+            this.logger.warn(`Low confidence AI result: confidence=${aiResult.confidence}, stability=${aiResult.stability}`);
+        }
         const session = await this.sessionService.getSession(sessionId);
         const now = new Date();
         const elapsedSeconds = (now.getTime() - session.startedAt.getTime()) / 1000;
@@ -37,7 +41,7 @@ let EmotionSnapshotService = EmotionSnapshotService_1 = class EmotionSnapshotSer
             confidence: aiResult.confidence,
             stability: aiResult.stability,
             strength: aiResult.strength,
-            isReliable: aiResult.is_reliable,
+            isReliable: isReliable,
             probabilities: aiResult.probabilities,
             timestamp: new Date(aiResult.timestamp * 1000),
             elapsedSeconds: parseFloat(elapsedSeconds.toFixed(3)),
@@ -52,10 +56,11 @@ let EmotionSnapshotService = EmotionSnapshotService_1 = class EmotionSnapshotSer
         return savedSnapshot;
     }
     async getSessionSnapshots(sessionId) {
-        return this.snapshotRepository.find({
+        const snapshots = await this.snapshotRepository.find({
             where: { sessionId },
-            order: { elapsedSeconds: 'ASC' },
+            order: { timestamp: 'ASC' }
         });
+        return snapshots || [];
     }
     async getRecentSnapshots(sessionId, limit = 10) {
         return this.snapshotRepository.find({
@@ -211,6 +216,13 @@ let EmotionSnapshotService = EmotionSnapshotService_1 = class EmotionSnapshotSer
         });
         this.logger.log(`Batch created ${savedSnapshots.length} snapshots for session ${sessionId}`);
         return savedSnapshots;
+    }
+    validateAiResult(aiResult) {
+        const MIN_CONFIDENCE = 0.6;
+        const MIN_STABILITY = 0.5;
+        return (aiResult.confidence >= MIN_CONFIDENCE &&
+            aiResult.stability >= MIN_STABILITY &&
+            aiResult.is_reliable === true);
     }
 };
 exports.EmotionSnapshotService = EmotionSnapshotService;

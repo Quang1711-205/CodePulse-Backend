@@ -11,6 +11,7 @@ import { XpTransaction } from 'src/entities/xp-transactions.entity';
 import { GeminiAIService } from './ai.service';
 import { GetHintDto } from './dto/get-hint.dto';
 import { UserProgressService } from '../user-progress/user-progress.service';
+import { NotificationService } from 'src/notifications/notifications.service';
 export declare class ExercisesService {
     private exerciseRepository;
     private submissionRepository;
@@ -21,7 +22,8 @@ export declare class ExercisesService {
     private geminiAIService;
     private dataSource;
     private userProgressService;
-    constructor(exerciseRepository: Repository<Exercise>, submissionRepository: Repository<ExerciseSubmission>, userRepository: Repository<User>, stepRepository: Repository<ExerciseStep>, lessonProgressRepository: Repository<UserLessonProgress>, xpTransactionRepository: Repository<XpTransaction>, geminiAIService: GeminiAIService, dataSource: DataSource, userProgressService: UserProgressService);
+    private notificationService;
+    constructor(exerciseRepository: Repository<Exercise>, submissionRepository: Repository<ExerciseSubmission>, userRepository: Repository<User>, stepRepository: Repository<ExerciseStep>, lessonProgressRepository: Repository<UserLessonProgress>, xpTransactionRepository: Repository<XpTransaction>, geminiAIService: GeminiAIService, dataSource: DataSource, userProgressService: UserProgressService, notificationService: NotificationService);
     getExerciseDetail(exerciseId: number, userId: number): Promise<ExerciseDetailDto>;
     markExerciseCompleted(userId: number, completedDto: MarkExerciseCompletedDto): Promise<CompletionResultDto>;
     getSubmissionHistory(userId: number, exerciseId: number): Promise<ExerciseSubmission[]>;

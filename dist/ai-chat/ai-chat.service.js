@@ -174,17 +174,24 @@ let AiChatService = AiChatService_1 = class AiChatService {
             usage = this.tokenUsageRepo.create({
                 user_id: userId,
                 usage_date: today,
+                total_input_tokens: 0,
+                total_output_tokens: 0,
+                total_tokens: 0,
+                total_requests: 0,
+                cached_requests: 0,
+                error_requests: 0,
+                estimated_daily_cost: 0,
             });
         }
-        usage.total_input_tokens += tokenUsage.input_tokens;
-        usage.total_output_tokens += tokenUsage.output_tokens;
-        usage.total_tokens += tokenUsage.total_tokens;
-        usage.total_requests += 1;
-        usage.estimated_daily_cost += tokenUsage.estimated_cost;
+        usage.total_input_tokens = Number(usage.total_input_tokens || 0) + tokenUsage.input_tokens;
+        usage.total_output_tokens = Number(usage.total_output_tokens || 0) + tokenUsage.output_tokens;
+        usage.total_tokens = Number(usage.total_tokens || 0) + tokenUsage.total_tokens;
+        usage.total_requests = Number(usage.total_requests || 0) + 1;
+        usage.estimated_daily_cost = Number(usage.estimated_daily_cost || 0) + Number(tokenUsage.estimated_cost);
         if (isCached)
-            usage.cached_requests += 1;
+            usage.cached_requests = Number(usage.cached_requests || 0) + 1;
         if (isError)
-            usage.error_requests += 1;
+            usage.error_requests = Number(usage.error_requests || 0) + 1;
         await this.tokenUsageRepo.save(usage);
     }
     generateSessionId(userId) {

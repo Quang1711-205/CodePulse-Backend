@@ -35,6 +35,18 @@ export declare class AdminCoursesService {
     getCourseDetail(pathId: number): Promise<{
         success: boolean;
         data: {
+            pathId: number;
+            pathName: string;
+            description: string;
+            difficultyLevel: "beginner" | "intermediate" | "advanced";
+            estimatedHours: number;
+            isActive: boolean;
+            createdAt: Date;
+            totalSections: number;
+            totalLessons: number;
+            enrolledUsers: number;
+            completedUsers: number;
+            completionRate: string | number;
             sections: {
                 lessons: Lesson[];
                 section_id: number;
@@ -50,19 +62,6 @@ export declare class AdminCoursesService {
                 challenges: import("../../entities/challenges.entity").Challenge[];
                 knowledge_bases: import("../../entities/chatbot-knowledge-base.entity").ChatbotKnowledgeBase[];
             }[];
-            path_id: number;
-            path_name: string;
-            description: string;
-            difficulty_level: "beginner" | "intermediate" | "advanced";
-            estimated_hours: number;
-            display_order: number;
-            is_active: boolean;
-            image_url: string;
-            created_at: Date;
-            updated_at: Date;
-            user_progresses: UserPathProgress[];
-            ratings: import("../../entities/course-ratings.entity").CourseRating[];
-            users: import("../../entities/user.entity").User[];
         };
     }>;
     getCourseStatistics(pathId: number): Promise<{

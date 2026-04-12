@@ -216,6 +216,12 @@ let UserProgressService = UserProgressService_1 = class UserProgressService {
             const bestScore = subs.length > 0
                 ? Math.max(...subs.map(s => s.score))
                 : 0;
+            let bestSubmission = null;
+            if (subs.length > 0) {
+                bestSubmission = subs.reduce((best, current) => {
+                    return current.score > best.score ? current : best;
+                }, subs[0]);
+            }
             let status = 'not_started';
             if (isCompleted)
                 status = 'completed';
@@ -232,6 +238,20 @@ let UserProgressService = UserProgressService_1 = class UserProgressService {
                 best_score: bestScore,
                 total_attempts: subs.length,
                 status,
+                best_submission: bestSubmission ? {
+                    submission_id: bestSubmission.submission_id,
+                    submitted_code: bestSubmission.submitted_code,
+                    language: bestSubmission.language,
+                    status: bestSubmission.status,
+                    score: bestSubmission.score,
+                    performance_grade: bestSubmission.performance_grade,
+                    execution_time_ms: bestSubmission.execution_time_ms,
+                    memory_used_mb: bestSubmission.memory_used_mb,
+                    test_cases_passed: bestSubmission.test_cases_passed,
+                    total_test_cases: bestSubmission.total_test_cases,
+                    ai_feedback: bestSubmission.ai_feedback,
+                    submitted_at: bestSubmission.submitted_at,
+                } : null,
             };
         });
         const allLessonsInSection = await this.lessonRepository.find({

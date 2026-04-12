@@ -250,4 +250,10 @@ export class EmotionDashboardController {
 
     return this.summaryService.compareSessions(sessionIds);
     }
+
+  @Get('users/:userId/weekly-report')
+  @ApiOperation({ summary: 'Báo cáo tuần tự động' })
+  async getWeeklyReport(@Param('userId') userId: string) {
+    return this.summaryService.generateWeeklyReport(userId);
+  }
 }

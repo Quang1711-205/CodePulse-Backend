@@ -125,3 +125,71 @@ export class MonthlyProgressDto {
     exercisesGrowth: number;
   };
 }
+
+
+
+
+
+
+
+export class ActivityStatsDto {
+  // Tổng quan hoạt động
+  totalSessions: number;           // Tổng số lần truy cập
+  activeDaysTotal: number;         // Tổng số ngày có hoạt động
+  activeDaysThisWeek: number;      // Số ngày active tuần này
+  activeDaysThisMonth: number;     // Số ngày active tháng này
+  
+  // Chuỗi hoạt động
+  currentStreak: number;           // Chuỗi hiện tại
+  longestStreak: number;           // Chuỗi dài nhất
+  lastActivityDate: Date;          // Lần active cuối
+  
+  // Phân tích theo thời gian
+  mostActiveDay: string;           // Thứ nào active nhất
+  mostActiveHour: number;          // Giờ nào active nhất
+  peakActivityTime: string;        // Khung giờ vàng (Buổi sáng / Buổi chiều...)
+
+  // Submission patterns
+  avgSubmissionsPerDay: number;    
+  avgSubmissionsPerSession: number; 
+  mostProductiveDay: {
+    date: Date;
+    submissions: number;
+    xpEarned: number;
+  };
+  
+  // Engagement metrics
+  consecutiveActiveDays: number;   
+  weekendActivity: number;         
+  weekdayActivity: number;         
+
+  // ==================== 4 FIELD MỚI CHO FRONTEND ====================
+  
+  /** Bản đồ hoạt động 26 tuần (Heatmap) */
+  heatmap: Array<{
+    week: number;
+    day: number;     // 0 = CN, 1 = T2, ..., 6 = T7
+    count: number;
+  }>;
+
+  /** Giờ học cao điểm (24 giờ) */
+  peakHours: Array<{
+    hour: string;    // ví dụ: "08:00"
+    value: number;
+  }>;
+
+  /** Phân bố hoạt động theo ngày trong tuần */
+  activeDaysDist: Array<{
+    name: string;    // "Thứ 2", "Thứ 3", ...
+    value: number;
+  }>;
+
+  /** Submissions 7 ngày gần nhất */
+  recentSubmissions: Array<{
+    date: string;       // YYYY-MM-DD
+    exercises: number;
+    lessons: number;
+    xp: number;
+    status: 'best' | 'hot' | 'normal' | 'low';
+  }>;
+}

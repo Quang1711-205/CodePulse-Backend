@@ -34,11 +34,11 @@ export class AdminCoursesService {
     const where: any = {};
 
     if (difficulty) {
-      where.difficultyLevel = difficulty;
+      where.difficulty_level = difficulty;
     }
 
     if (status) {
-      where.isActive = status === 'active';
+      where.is_active = status === 'active';
     }
 
     const [courses, total] = await this.learningPathRepository.findAndCount({
@@ -46,7 +46,6 @@ export class AdminCoursesService {
       skip,
       take: limit,
       order: { created_at: 'DESC' },
-      relations: ['user_progresses'],
     });
 
     const coursesWithStats = await Promise.all(
@@ -104,10 +103,7 @@ export class AdminCoursesService {
     const course = await this.learningPathRepository.findOne({
       where: { path_id: pathId },
     });
-
-    if (!course) {
-      throw new NotFoundException('Course not found');
-    }
+    if (!course) throw new NotFoundException('Course not found');
 
     const sections = await this.pathSectionRepository.find({
       where: { path_id: pathId, is_active: true },
@@ -120,18 +116,40 @@ export class AdminCoursesService {
           where: { section_id: section.section_id, is_active: true },
           order: { display_order: 'ASC' },
         });
-
-        return {
-          ...section,
-          lessons,
-        };
+        return { ...section, lessons };
       }),
     );
+
+    // ✅ Thêm: tính stats giống getAllCourses
+    const [enrolledUsers, completedUsers, totalLessons] = await Promise.all([
+      this.pathProgressRepository.count({ where: { path_id: pathId } }),
+      this.pathProgressRepository.count({ where: { path_id: pathId, is_completed: true } }),
+      this.lessonRepository
+        .createQueryBuilder('lesson')
+        .innerJoin('lesson.section', 'section')
+        .where('section.path_id = :pathId', { pathId })
+        .andWhere('lesson.is_active = :isActive', { isActive: true })
+        .getCount(),
+    ]);
 
     return {
       success: true,
       data: {
-        ...course,
+        pathId: course.path_id,
+        pathName: course.path_name,
+        description: course.description,
+        difficultyLevel: course.difficulty_level,
+        estimatedHours: course.estimated_hours,
+        isActive: course.is_active,
+        createdAt: course.created_at,
+        // ✅ Thêm các field này
+        totalSections: sections.length,
+        totalLessons,
+        enrolledUsers,
+        completedUsers,
+        completionRate: enrolledUsers > 0
+          ? ((completedUsers / enrolledUsers) * 100).toFixed(2)
+          : 0,
         sections: sectionsWithLessons,
       },
     };
@@ -167,16 +185,16 @@ export class AdminCoursesService {
     const completionDistribution = await this.pathProgressRepository
       .createQueryBuilder('progress')
       .select(
-        'CASE ' +
-          'WHEN completion_percentage < 25 THEN "0-25%" ' +
-          'WHEN completion_percentage < 50 THEN "25-50%" ' +
-          'WHEN completion_percentage < 75 THEN "50-75%" ' +
-          'ELSE "75-100%" END',
-        'range',
+        "CASE " +
+          "WHEN completion_percentage < 25 THEN '0-25%' " +
+          "WHEN completion_percentage < 50 THEN '25-50%' " +
+          "WHEN completion_percentage < 75 THEN '50-75%' " +
+          "ELSE '75-100%' END",
+        'range_label',   // ✅ tham số thứ 2 của .select() = alias
       )
       .addSelect('COUNT(*)', 'count')
       .where('progress.path_id = :pathId', { pathId })
-      .groupBy('range')
+      .groupBy('range_label')
       .getRawMany();
 
     return {
@@ -207,13 +225,13 @@ export class AdminCoursesService {
   async getCourseStudents(pathId: number, page: number, limit: number) {
     const skip = (page - 1) * limit;
 
-    const [students, total] = await this.pathProgressRepository.findAndCount({
-      where: { path_id: pathId },
-      skip,
-      take: limit,
-      relations: ['user'],
-      order: { started_at: 'DESC' },
-    });
+    const [students, total] = await this.pathProgressRepository
+      .createQueryBuilder('progress')
+      .innerJoinAndSelect('progress.user', 'user')
+      .where('progress.path_id = :pathId', { pathId })
+      .orderBy('progress.started_at', 'DESC')
+      .skip(skip).take(limit)
+      .getManyAndCount();
 
     return {
       success: true,

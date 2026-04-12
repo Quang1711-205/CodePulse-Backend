@@ -33,6 +33,14 @@ export class EmotionSnapshotService {
   async createSnapshot(dto: CreateSnapshotDto): Promise<EmotionSnapshot> {
     const { sessionId, aiResult, bufferSize } = dto;
 
+    const isReliable = this.validateAiResult(aiResult);
+  
+    if (!isReliable) {
+      this.logger.warn(
+        `Low confidence AI result: confidence=${aiResult.confidence}, stability=${aiResult.stability}`
+      );
+    }
+
     // Lấy session để tính elapsed time
     const session = await this.sessionService.getSession(sessionId);
 
@@ -48,7 +56,7 @@ export class EmotionSnapshotService {
       confidence: aiResult.confidence,
       stability: aiResult.stability,
       strength: aiResult.strength as EmotionStrength,
-      isReliable: aiResult.is_reliable,
+      isReliable: isReliable,
       probabilities: aiResult.probabilities,
       timestamp: new Date(aiResult.timestamp * 1000), // Unix -> Date
       elapsedSeconds: parseFloat(elapsedSeconds.toFixed(3)),
@@ -74,10 +82,18 @@ export class EmotionSnapshotService {
    * Lấy tất cả snapshots của session (để tính summary)
    */
   async getSessionSnapshots(sessionId: string): Promise<EmotionSnapshot[]> {
-    return this.snapshotRepository.find({
-      where: { sessionId },
-      order: { elapsedSeconds: 'ASC' },
-    });
+    // return this.snapshotRepository.find({
+    //   where: { sessionId },
+    //   order: { elapsedSeconds: 'ASC' },
+    // });
+
+    const snapshots = await this.snapshotRepository.find({
+    where: { sessionId },
+    order: { timestamp: 'ASC' }
+  });
+  
+  // ✅ THAY ĐỔI: Luôn return array, không throw exception
+  return snapshots || [];
   }
 
   /**
@@ -362,4 +378,18 @@ async createSnapshotBatch(dto: {
 
   return savedSnapshots;
 }
+
+/**
+   * ✅ THÊM MỚI: Validate AI result quality
+   */
+  private validateAiResult(aiResult: AiPredictionResponse): boolean {
+    const MIN_CONFIDENCE = 0.6;  // 60% confidence
+    const MIN_STABILITY = 0.5;   // 50% stability
+    
+    return (
+      aiResult.confidence >= MIN_CONFIDENCE &&
+      aiResult.stability >= MIN_STABILITY &&
+      aiResult.is_reliable === true
+    );
+  }
 }

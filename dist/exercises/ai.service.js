@@ -16,7 +16,7 @@ let GeminiAIService = class GeminiAIService {
     constructor(configService) {
         this.configService = configService;
         this.apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-        this.apiKey = 'AIzaSyDPCKTbBPYziMfwBmsLZm_1Krsku760JN0';
+        this.apiKey = 'AIzaSyC_AFqnRTXGKyoctm5A6VPcHtlppnrFKtI';
     }
     async evaluateCode(submittedCode, problemDescription, passPercentage) {
         const prompt = `
@@ -32,8 +32,8 @@ ${submittedCode}
 Trả về JSON (CHỈ JSON, KHÔNG thêm text):
 {
   "evaluation": "Đánh giá 2-3 câu về code",
-  "strengths": ["Điểm mạnh 1", "Điểm mạnh 2"],
-  "improvements": ["Cần cải thiện 1", "Cần cải thiện 2"],
+  "strengths": ["Điểm mạnh 1", "Điểm mạnh 2", "Điểm mạnh của code"],
+  "improvements": ["Cần cải thiện 1", "Cần cải thiện 2", "Code cần cải thiện điều gì"],
   "suggestions": ["Gợi ý cụ thể 1", "Gợi ý cụ thể 2"],
   "code_quality_score": 8.5
 }

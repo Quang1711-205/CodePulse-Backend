@@ -35,6 +35,7 @@ export declare class User {
     role: string;
     level: number;
     current_streak: number;
+    learning_path_id: number;
     exercises: Exercise[];
     userExercises: UserExercise[];
     learningPath: LearningPath;

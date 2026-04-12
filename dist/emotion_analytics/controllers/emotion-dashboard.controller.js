@@ -181,6 +181,9 @@ let EmotionDashboardController = class EmotionDashboardController {
         }
         return this.summaryService.compareSessions(sessionIds);
     }
+    async getWeeklyReport(userId) {
+        return this.summaryService.generateWeeklyReport(userId);
+    }
 };
 exports.EmotionDashboardController = EmotionDashboardController;
 __decorate([
@@ -226,6 +229,14 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], EmotionDashboardController.prototype, "compareSessions", null);
+__decorate([
+    (0, common_1.Get)('users/:userId/weekly-report'),
+    (0, swagger_1.ApiOperation)({ summary: 'Báo cáo tuần tự động' }),
+    __param(0, (0, common_1.Param)('userId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], EmotionDashboardController.prototype, "getWeeklyReport", null);
 exports.EmotionDashboardController = EmotionDashboardController = __decorate([
     (0, swagger_1.ApiTags)('Emotion Dashboard'),
     (0, common_1.Controller)('emotion-dashboard'),
